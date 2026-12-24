@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FilmID</title>
+  <script id="tg-sdk"></script>
+  <script>
+    document.getElementById('tg-sdk').src = 'https://' + ['telegram', 'org'].join('.') + '/js/telegram-web-app.js';
+  </script>
+  <style>
+    :root {
+      --bg-color: var(--tg-theme-bg-color, #121212);
+      --text-color: var(--tg-theme-text-color, #ffffff);
+      --hint-color: var(--tg-theme-hint-color, #8e8e93);
+      --button-color: var(--tg-theme-button-color, #2aabee);
+      --button-text: var(--tg-theme-button-text-color, #ffffff);
+      --secondary-bg: var(--tg-theme-secondary-bg-color, #1e1e1e);
+    }
+    body {
+      margin: 0; padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-color); color: var(--text-color);
+      display: flex; flex-direction: column; align-items: center;
+      min-height: 100vh; box-sizing: border-box;
+    }
+    h1 { margin-top: 12px; font-size: 30px; text-align: center; }
+    .subtitle { color: var(--hint-color); font-size: 14px; text-align: center; margin-bottom: 26px; max-width: 340px; }
+    input {
+      width: 100%; padding: 13px 14px; border-radius: 12px;
+      border: 1px solid #333; background-color: var(--secondary-bg);
+      color: var(--text-color); font-size: 14px; box-sizing: border-box; outline: none;
+    }
+    .listen-btn {
+      width: 175px; height: 175px; border-radius: 50%; border: none;
+      background: linear-gradient(135deg, #2aabee, #1d7ec2);
+      color: var(--button-text); font-size: 18px; font-weight: bold;
+      cursor: pointer; box-shadow: 0 8px 25px rgba(42, 171, 238, 0.4);
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; padding: 15px; margin: 6px 0 28px;
+    }
+    .listen-btn.recording { background: linear-gradient(135deg, #ff3b30, #c92a2a); }
+    .listen-btn:disabled { opacity: 0.6; }
+    .link-row { display: flex; gap: 8px; width: 100%; max-width: 400px; margin-bottom: 22px; }
+    .link-btn {
+      padding: 13px 18px; border-radius: 12px; border: none;
+      background-color: var(--button-color); color: var(--button-text);
+      font-weight: bold; font-size: 14px; cursor: pointer;
+    }
+    .status { font-size: 15px; color: var(--hint-color); min-height: 24px; margin-bottom: 14px; text-align: center; }
+    .result-box {
+      width: 100%; max-width: 400px; background-color: var(--secondary-bg);
+      border-radius: 16px; padding: 16px; font-size: 15px; line-height: 1.55;
+      white-space: pre-wrap; box-sizing: border-box; display: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎬 FilmID</h1>
+  <div class="subtitle">Listen to a movie scene or paste a YouTube link</div>
+  <button id="recordBtn" class="listen-btn">Listen<br>to movie</button>
+  <div class="link-row">
+    <input type="text" id="ytUrl" placeholder="Paste a YouTube link...">
+    <button id="ytBtn" class="link-btn">Find</button>
+  </div>
+  <div id="status" class="status">Ready</div>
+  <div id="result" class="result-box"></div>
+  <script>
+    const recordBtn = document.getElementById('recordBtn');
+    const ytBtn = document.getElementById('ytBtn');
+    const ytUrlInput = document.getElementById('ytUrl');
+    const statusEl = document.getElementById('status');
+    const resultEl = document.getElementById('result');
+
+    function getUserLang() {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg) { tg.ready(); tg.expand(); }
+      const code = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || navigator.language || 'en';
+      return code.slice(0, 2).toLowerCase();
+    }
+
+    async function callServer(payload) {
+      const res = await fetch('/api/find', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({}, payload, { lang: getUserLang() }))
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Server Error');
+      return data.text;
+    }
+
+    ytBtn.onclick = async function() {
+      const videoUrl = ytUrlInput.value.trim();
+      if (!videoUrl) { statusEl.textContent = '⚠️ Paste a YouTube link'; return; }
+      ytBtn.disabled = true; recordBtn.disabled = true; resultEl.style.display = 'none';
+      statusEl.textContent = '🧠 Analyzing...';
+      try {
+        const answer = await callServer({ mode: 'youtube', videoUrl: videoUrl });
+        resultEl.textContent = answer || 'No result';
+        resultEl.style.display = 'block';
+        statusEl.textContent = '✅ Done!';
+      } catch (err) {
+        statusEl.textContent = '❌ ' + err.message;
+      } finally {
+        ytBtn.disabled = false; recordBtn.disabled = false;
+      }
+    };
+
+    recordBtn.onclick = async function() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+        const recorder = new MediaRecorder(stream);
+        const chunks = [];
+        recorder.ondataavailable = function(e) { if (e.data.size > 0) chunks.push(e.data); };
+        recorder.onstop = async function() {
+          stream.getTracks().forEach(function(tr) { tr.stop(); });
+          recordBtn.classList.remove('recording');
+          recordBtn.textContent = 'Searching...';
+          const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+          if (blob.size < 1000) {
+            statusEl.textContent = '⚠️ Empty audio';
+            recordBtn.disabled = false; recordBtn.innerHTML = 'Listen<br>to movie'; return;
+          }
+          statusEl.textContent = '🧠 Analyzing...';
+          try {
+            const base64Audio = await new Promise(function(resolve) {
+              const r = new FileReader();
+              r.onloadend = function() {
+                const s = String(r.result || '');
+                const i = s.indexOf(',');
+                resolve(i !== -1 ? s.substring(i + 1) : '');
+              };
+              r.readAsDataURL(blob);
+            });
+            const raw = blob.type || 'audio/webm';
+            const si = raw.indexOf(';');
+            const mimeType = si !== -1 ? raw.substring(0, si) : raw;
+            const answer = await callServer({ mode: 'audio', base64Audio: base64Audio, mimeType: mimeType });
+            resultEl.textContent = answer || 'No result';
+            resultEl.style.display = 'block';
+            statusEl.textContent = '✅ Done!';
+          } catch (err) {
+            statusEl.textContent = '❌ ' + err.message;
+          } finally {
+            recordBtn.disabled = false; recordBtn.innerHTML = 'Listen<br>to movie'; ytBtn.disabled = false;
+          }
+        };
+        recorder.start(500);
+        recordBtn.disabled = true; ytBtn.disabled = true;
+        recordBtn.classList.add('recording'); resultEl.style.display = 'none';
+        let sec = 18;
+        recordBtn.innerHTML = 'Listening...<br>' + sec + 's';
+        statusEl.textContent = '🎙️ Point mic at the screen...';
+        const timer = setInterval(function() {
+          sec--;
+          if (sec > 0) recordBtn.innerHTML = 'Listening...<br>' + sec + 's';
+          else { clearInterval(timer); recorder.stop(); }
+        }, 1000);
+      } catch (err) {
+        statusEl.textContent = '❌ Mic: ' + err.message;
+        recordBtn.disabled = false; ytBtn.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
