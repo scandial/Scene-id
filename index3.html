@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FilmID</title>
+  <script id="tg-sdk"></script>
+  <script>
+    document.getElementById('tg-sdk').src = 'https://' + ['telegram', 'org'].join('.') + '/js/telegram-web-app.js';
+  </script>
+  <style>
+    :root {
+      --bg-color: var(--tg-theme-bg-color, #121212);
+      --text-color: var(--tg-theme-text-color, #ffffff);
+      --hint-color: var(--tg-theme-hint-color, #8e8e93);
+      --button-color: var(--tg-theme-button-color, #2aabee);
+      --button-text: var(--tg-theme-button-text-color, #ffffff);
+      --secondary-bg: var(--tg-theme-secondary-bg-color, #1e1e1e);
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      margin-top: 10px;
+      font-size: 28px;
+      text-align: center;
+    }
+
+    .subtitle {
+      color: var(--hint-color);
+      font-size: 14px;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .key-box {
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 30px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #333;
+      background-color: var(--secondary-bg);
+      color: var(--text-color);
+      font-size: 14px;
+      box-sizing: border-box;
+      outline: none;
+    }
+
+    .listen-btn {
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #2aabee, #1d7ec2);
+      color: var(--button-text);
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 8px 25px rgba(42, 171, 238, 0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 15px;
+      margin-bottom: 24px;
+    }
+
+    .listen-btn:active {
+      transform: scale(0.95);
+    }
+
+    .listen-btn.recording {
+      background: linear-gradient(135deg, #ff3b30, #c92a2a);
+      animation: pulse 1.2s infinite;
+    }
+
+    .listen-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7); }
+      70% { box-shadow: 0 0 0 22px rgba(255, 59, 48, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+    }
+
+    .status {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--hint-color);
+      min-height: 24px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .result-box {
+      width: 100%;
+      max-width: 400px;
+      background-color: var(--secondary-bg);
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 15px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      box-sizing: border-box;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎬 FilmID</h1>
+  <div class="subtitle">Включите сцену из фильма или сериала и нажмите кнопку</div>
+
+  <div class="key-box">
+    <input type="password" id="apiKey" placeholder="Вставьте ваш Gemini API Key...">
+  </div>
+
+  <button id="recordBtn" class="listen-btn">Слушать<br>фильм</button>
+
+  <div id="status" class="status">Готов к работе</div>
+  <div id="result" class="result-box"></div>
+
+  <script>
+    window.addEventListener('load', () => {
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+      }
+    });
+
+    const recordBtn = document.getElementById('recordBtn');
+    const statusEl = document.getElementById('status');
+    const resultEl = document.getElementById('result');
+    const apiKeyInput = document.getElementById('apiKey');
+
+    const savedKey = localStorage.getItem('gemini_api_key');
+    if (savedKey) apiKeyInput.value = savedKey;
+    apiKeyInput.addEventListener('change', () => {
+      localStorage.setItem('gemini_api_key', apiKeyInput.value.trim());
+    });
+
+    recordBtn.addEventListener('click', async () => {
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) {
+        statusEl.textContent = '⚠️ Сначала вставьте Gemini API Key выше';
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mediaRecorder = new MediaRecorder(stream);
+        const audioChunks = [];
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(track => track.stop());
+          recordBtn.classList.remove('recording');
+          recordBtn.textContent = 'Ищу...';
+          statusEl.textContent = '🧠 Нейросеть анализирует звук...';
+
+          const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          await analyzeAudio(audioBlob, apiKey);
+        };
+
+        mediaRecorder.start();
+        recordBtn.disabled = true;
+        recordBtn.classList.add('recording');
+        resultEl.style.display = 'none';
+
+        let secondsLeft = 12;
+        recordBtn.innerHTML = `Слушаю...<br>${secondsLeft} сек`;
+        statusEl.textContent = '🎙️ Держите телефон ближе к источнику звука';
+
+        const timer = setInterval(() => {
+          secondsLeft--;
+          if (secondsLeft > 0) {
+            recordBtn.innerHTML = `Слушаю...<br>${secondsLeft} сек`;
+          } else {
+            clearInterval(timer);
+            mediaRecorder.stop();
+          }
+        }, 1000);
+
+      } catch (err) {
+        statusEl.textContent = '❌ Нет доступа к микрофону. Разрешите доступ в настройках.';
+        recordBtn.disabled = false;
+      }
+    });
+
+    async function analyzeAudio(blob, apiKey) {
+      try {
+        const base64Audio = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result.split(',')[1]);
+          reader.readAsDataURL(blob);
+        });
+
+        const mimeType = (blob.type || 'audio/webm').split(';')[0];
+
+        const host = ['generativelanguage', 'googleapis', 'com'].join('.');
+        const path = '/v1beta/models/gemini-3.5-flash-lite:generateContent';
+        const fullUrl = 'https://' + host + path + '?key=' + encodeURIComponent(apiKey);
+
+        const response = await fetch(fullUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                {
+                  text: 'Прослушай этот аудиофрагмент из фильма, сериала или передачи. По диалогам, голосам актёров, звуковым эффектам или саундтреку определи, что это за фильм, сериал или шоу, сезон и серию (если есть) и кратко опиши, что происходит в этой сцене. Если звук неразборчив, так и скажи. Ответь структурированно на русском языке.'
+                },
+                {
+                  inline_data: {
+                    mime_type: mimeType,
+                    data: base64Audio
+                  }
+                }
+              ]
+            }]
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error?.message || 'Ошибка запроса к Gemini API');
+        }
+
+        const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Не удалось получить ответ от нейросети.';
+        resultEl.textContent = answer;
+        resultEl.style.display = 'block';
+        statusEl.textContent = '✅ Готово!';
+      } catch (error) {
+        statusEl.textContent = '❌ Ошибка: ' + error.message;
+      } finally {
+        recordBtn.disabled = false;
+        recordBtn.innerHTML = 'Слушать<br>фильм';
+      }
+    }
+  </script>
+</body>
+</html>
