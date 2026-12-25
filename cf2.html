@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CheckFilm</title>
+  <script id="tg-sdk"></script>
+  <script>
+    document.getElementById('tg-sdk').src = 'https://' + ['telegram', 'org'].join('.') + '/js/telegram-web-app.js';
+  </script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #121212);
+      --txt: var(--tg-theme-text-color, #ffffff);
+      --hint: var(--tg-theme-hint-color, #8e8e93);
+      --btn: var(--tg-theme-button-color, #2aabee);
+      --btn-txt: var(--tg-theme-button-text-color, #ffffff);
+      --card: var(--tg-theme-secondary-bg-color, #1e1e1e);
+    }
+    body {
+      margin: 0; padding: 18px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg); color: var(--txt);
+      display: flex; flex-direction: column; align-items: center; min-height: 100vh; box-sizing: border-box;
+    }
+    h1 { margin: 8px 0 4px; font-size: 28px; }
+    .sub { color: var(--hint); font-size: 13px; text-align: center; margin-bottom: 14px; }
+    .badge {
+      background: var(--card); border: 1px solid #333; border-radius: 20px;
+      padding: 6px 14px; font-size: 13px; margin-bottom: 18px; color: #ffd60a; font-weight: 600;
+    }
+    .listen-btn {
+      width: 160px; height: 160px; border-radius: 50%; border: none;
+      background: linear-gradient(135deg, #2aabee, #1d7ec2); color: var(--btn-txt);
+      font-size: 17px; font-weight: bold; cursor: pointer;
+      box-shadow: 0 8px 25px rgba(42, 171, 238, 0.4);
+      display: flex; align-items: center; justify-content: center; text-align: center; margin-bottom: 22px;
+    }
+    .listen-btn.recording { background: linear-gradient(135deg, #ff3b30, #c92a2a); }
+    .listen-btn:disabled { opacity: 0.6; }
+    .row { display: flex; gap: 8px; width: 100%; max-width: 400px; margin-bottom: 16px; }
+    input {
+      flex: 1; padding: 12px 14px; border-radius: 12px; border: 1px solid #333;
+      background: var(--card); color: var(--txt); font-size: 14px; outline: none;
+    }
+    .btn {
+      padding: 12px 16px; border-radius: 12px; border: none;
+      background: var(--btn); color: var(--btn-txt); font-weight: bold; font-size: 14px; cursor: pointer;
+    }
+    .pay-box { display: flex; gap: 8px; width: 100%; max-width: 400px; margin-bottom: 16px; }
+    .pay-btn {
+      flex: 1; padding: 11px 8px; border-radius: 12px; border: 1px solid #444;
+      background: var(--card); color: var(--txt); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .status { font-size: 14px; color: var(--hint); min-height: 20px; margin-bottom: 12px; text-align: center; }
+    .result {
+      width: 100%; max-width: 400px; background: var(--card); border-radius: 16px;
+      padding: 15px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; box-sizing: border-box; display: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎬 CheckFilm</h1>
+  <div class="sub">Listen to a movie scene or paste a YouTube link</div>
+  <div id="balanceBadge" class="badge">Free checks: 5</div>
+  <button id="recordBtn" class="listen-btn">Check Sound</button>
+  <div class="row">
+    <input type="text" id="ytUrl" placeholder="Paste a YouTube link...">
+    <button id="ytBtn" class="btn">Check</button>
+  </div>
+  <div class="pay-box">
+    <button class="pay-btn" onclick="buyPlan('pack30')">⭐ +30 Checks (50)</button>
+    <button class="pay-btn" onclick="buyPlan('pro30')">👑 30d PRO (150)</button>
+  </div>
+  <div id="status" class="status">Ready</div>
+  <div id="result" class="result"></div>
+  <script>
+    const ADMIN_ID = 1608422568;
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    let credits = parseInt(localStorage.getItem('cf_credits') || '5', 10);
+    let proUntil = parseInt(localStorage.getItem('cf_pro_until') || '0', 10);
+    let dailyCount = parseInt(localStorage.getItem('cf_daily_cnt') || '0', 10);
+    let dailyDate = localStorage.getItem('cf_daily_date') || '';
+
+    function isAdmin() {
+      const uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id;
+      return uid === ADMIN_ID;
+    }
+
+    function updateBadge() {
+      const b = document.getElementById('balanceBadge');
+      if (isAdmin()) {
+        b.textContent = '👑 Admin: Unlimited';
+      } else if (Date.now() < proUntil) {
+        const days = Math.ceil((proUntil - Date.now()) / 86400000);
+        b.textContent = '👑 PRO Active (' + days + 'd left)';
+      } else {
+        b.textContent = '⚡ Checks left: ' + credits;
+      }
+    }
+    window.addEventListener('load', updateBadge);
+    updateBadge();
+
+    function canSearch() {
+      if (isAdmin()) return true;
+      const today = new Date().toISOString().slice(0, 10);
+      if (dailyDate !== today) { dailyDate = today; dailyCount = 0; }
+      if (Date.now() < proUntil) {
+        if (dailyCount >= 50) { alert('Daily fair-use limit (50) reached.'); return false; }
+        dailyCount++;
+        localStorage.setItem('cf_daily_date', dailyDate);
+        localStorage.setItem('cf_daily_cnt', String(dailyCount));
+        return true;
+      }
+      if (credits > 0) {
+        credits--;
+        localStorage.setItem('cf_credits', String(credits));
+        updateBadge();
+        return true;
+      }
+      document.getElementById('status').textContent = '⚠️ No checks left. Top up with Stars above!';
+      return false;
+    }
+
+    async function buyPlan(plan) {
+      const st = document.getElementById('status');
+      st.textContent = '⏳ Opening Telegram Stars...';
+      try {
+        const res = await fetch('/api/pay', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plan: plan })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Payment error');
+        if (tg && tg.openInvoice) {
+          tg.openInvoice(data.invoiceLink, function(status) {
+            if (status === 'paid') {
+              if (plan === 'pro30') {
+                proUntil = Math.max(Date.now(), proUntil) + 30 * 86400000;
+                localStorage.setItem('cf_pro_until', String(proUntil));
+              } else {
+                credits += 30;
+                localStorage.setItem('cf_credits', String(credits));
+              }
+              updateBadge();
+              st.textContent = '🎉 Payment successful!';
+            } else {
+              st.textContent = 'Payment cancelled';
+            }
+          });
+        } else {
+          window.open(data.invoiceLink, '_blank');
+        }
+      } catch (e) {
+        st.textContent = '❌ ' + e.message;
+      }
+    }
+
+    function getUserLang() {
+      const code = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || navigator.language || 'en';
+      return code.slice(0, 2).toLowerCase();
+    }
+
+    async function callServer(payload) {
+      const res = await fetch('/api/find', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({}, payload, { lang: getUserLang() }))
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Server Error');
+      return data.text;
+    }
+
+    const recordBtn = document.getElementById('recordBtn');
+    const ytBtn = document.getElementById('ytBtn');
+    const ytUrlInput = document.getElementById('ytUrl');
+    const statusEl = document.getElementById('status');
+    const resultEl = document.getElementById('result');
+
+    ytBtn.onclick = async function() {
+      const videoUrl = ytUrlInput.value.trim();
+      if (!videoUrl) { statusEl.textContent = '⚠️ Paste a YouTube link'; return; }
+      if (!canSearch()) return;
+      ytBtn.disabled = true; recordBtn.disabled = true; resultEl.style.display = 'none';
+      statusEl.textContent = '🧠 Analyzing...';
+      try {
+        const answer = await callServer({ mode: 'youtube', videoUrl: videoUrl });
+        resultEl.textContent = answer || 'No result';
+        resultEl.style.display = 'block';
+        statusEl.textContent = '✅ Done!';
+      } catch (err) {
+        statusEl.textContent = '❌ ' + err.message;
+      } finally {
+        ytBtn.disabled = false; recordBtn.disabled = false;
+      }
+    };
+
+    recordBtn.onclick = async function() {
+      if (!canSearch()) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+        const recorder = new MediaRecorder(stream);
+        const chunks = [];
+        recorder.ondataavailable = function(e) { if (e.data.size > 0) chunks.push(e.data); };
+        recorder.onstop = async function() {
+          stream.getTracks().forEach(function(tr) { tr.stop(); });
+          recordBtn.classList.remove('recording');
+          recordBtn.textContent = 'Searching...';
+          const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+          if (blob.size < 1000) {
+            statusEl.textContent = '⚠️ Empty audio';
+            recordBtn.disabled = false; recordBtn.textContent = 'Check Sound'; return;
+          }
+          statusEl.textContent = '🧠 Analyzing...';
+          try {
+            const base64Audio = await new Promise(function(resolve) {
+              const r = new FileReader();
+              r.onloadend = function() {
+                const s = String(r.result || '');
+                const i = s.indexOf(',');
+                resolve(i !== -1 ? s.substring(i + 1) : '');
+              };
+              r.readAsDataURL(blob);
+            });
+            const raw = blob.type || 'audio/webm';
+            const si = raw.indexOf(';');
+            const mimeType = si !== -1 ? raw.substring(0, si) : raw;
+            const answer = await callServer({ mode: 'audio', base64Audio: base64Audio, mimeType: mimeType });
+            resultEl.textContent = answer || 'No result';
+            resultEl.style.display = 'block';
+            statusEl.textContent = '✅ Done!';
+          } catch (err) {
+            statusEl.textContent = '❌ ' + err.message;
+          } finally {
+            recordBtn.disabled = false; recordBtn.textContent = 'Check Sound'; ytBtn.disabled = false;
+          }
+        };
+        recorder.start(500);
+        recordBtn.disabled = true; ytBtn.disabled = true;
+        recordBtn.classList.add('recording'); resultEl.style.display = 'none';
+        let sec = 18;
+        recordBtn.textContent = 'Listening... ' + sec + 's';
+        statusEl.textContent = '🎙️ Point mic at the screen...';
+        const timer = setInterval(function() {
+          sec--;
+          if (sec > 0) recordBtn.textContent = 'Listening... ' + sec + 's';
+          else { clearInterval(timer); recorder.stop(); }
+        }, 1000);
+      } catch (err) {
+        statusEl.textContent = '❌ Mic: ' + err.message;
+        recordBtn.disabled = false; ytBtn.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
