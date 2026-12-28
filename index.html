@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>CheckFilm — Movie & Sound Finder</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#121212">
+  <script id="tg"></script>
+  <style>
+    body { margin:0; padding:18px; font-family:-apple-system,BlinkMacSystemFont,sans-serif; background:#121212; color:#fff; display:flex; flex-direction:column; align-items:center; }
+    h1 { margin:10px 0 4px; font-size:28px; cursor:pointer; user-select:none; }
+    .sub { color:#8e8e93; font-size:13px; text-align:center; margin-bottom:14px; }
+    .badge { background:#222; padding:6px 14px; border-radius:20px; color:#ffd60a; font-weight:bold; margin-bottom:20px; font-size:14px; }
+    .mic { width:155px; height:155px; border-radius:50%; border:none; background:linear-gradient(135deg,#2aabee,#1d7ec2); color:#fff; font-size:17px; font-weight:bold; margin-bottom:20px; box-shadow:0 8px 25px rgba(42,171,238,0.35); }
+    .mic.rec { background:linear-gradient(135deg,#ff3b30,#c92a2a); }
+    .row { display:flex; gap:8px; width:100%; max-width:390px; margin-bottom:10px; }
+    input { flex:1; padding:12px; border-radius:12px; border:1px solid #333; background:#1e1e1e; color:#fff; font-size:14px; }
+    .btn { padding:12px 16px; border-radius:12px; border:none; background:#2aabee; color:#fff; font-weight:bold; font-size:14px; }
+    .pay { flex:1; padding:11px 6px; border-radius:12px; border:1px solid #444; background:#1e1e1e; color:#fff; font-weight:bold; font-size:12px; }
+    .subbtn { width:100%; max-width:390px; padding:12px; border-radius:12px; border:1px solid #ffd60a; background:rgba(255,214,10,0.12); color:#ffd60a; font-weight:bold; font-size:13px; margin-bottom:10px; }
+    .giftbtn { width:100%; max-width:390px; padding:11px; border-radius:12px; border:1px solid #bf5af2; background:rgba(191,90,242,0.14); color:#e5b8ff; font-weight:bold; font-size:13px; margin-bottom:10px; }
+    #giftBox { display:none; width:100%; max-width:390px; gap:8px; margin-bottom:10px; }
+    .gopt { flex:1; padding:11px 6px; border-radius:12px; border:1px solid #bf5af2; background:#24192e; color:#fff; font-weight:bold; font-size:12px; }
+    .invite { width:100%; max-width:390px; padding:11px; border-radius:12px; border:1px dashed #2aabee; background:rgba(42,171,238,0.1); color:#5ac8fa; font-weight:bold; font-size:13px; margin-bottom:12px; }
+    #st { margin:8px 0; color:#aaa; text-align:center; font-size:14px; }
+    #resBox { width:100%; max-width:390px; background:#1e1e1e; padding:16px; border-radius:14px; display:none; box-sizing:border-box; }
+    #res { white-space:pre-wrap; line-height:1.55; font-size:15px; margin-bottom:12px; }
+    .share { width:100%; padding:11px; border-radius:10px; border:none; background:#2c2c2e; color:#fff; font-weight:bold; font-size:14px; }
+    .foot { margin-top:24px; font-size:11px; color:#555; }
+    .foot a { color:#666; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <h1 id="logo">🎬 CheckFilm</h1>
+  <div id="sub" class="sub"></div>
+  <div id="b" class="badge"></div>
+  <button id="rec" class="mic"></button>
+  <div class="row">
+    <input id="url">
+    <button id="go" class="btn"></button>
+  </div>
+  <div class="row">
+    <button id="p1" class="pay"></button>
+    <button id="p2" class="pay"></button>
+  </div>
+  <button id="p3" class="subbtn"></button>
+  <button id="giftToggle" class="giftbtn"></button>
+  <div id="giftBox">
+    <button id="g1" class="gopt"></button>
+    <button id="g2" class="gopt"></button>
+  </div>
+  <button id="inv" class="invite"></button>
+  <div id="st"></div>
+  <div id="resBox">
+    <div id="res"></div>
+    <button id="shr" class="share"></button>
+  </div>
+  <div class="foot"><a href="/privacy.html">Privacy Policy</a></div>
+  <script>
+    const ADMIN_ID = 1608422568;
+    const BOT_URL = 'https://' + ['t', 'me'].join('.') + '/mycheckfilm_bot/app';
+    let tg = window.Telegram && window.Telegram.WebApp;
+    let credits = parseInt(localStorage.getItem('cf_credits') || '5', 10);
+    let proUntil = parseInt(localStorage.getItem('cf_pro_until') || '0', 10);
+    let taps = 0;
+    function getLang() {
+      const c = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || navigator.language || 'en';
+      return c.slice(0,2).toLowerCase();
+    }
+    function isAdmin() {
+      const uid = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id;
+      return Number(uid) === ADMIN_ID;
+    }
+    function applyTexts() {
+      const isRu = getLang() === 'ru';
+      const adm = isAdmin();
+      window.T = {
+        sub: isRu ? 'Распознай фильм по звуку сцены или ссылке YouTube' : 'Identify a movie by scene audio or YouTube link',
+        rec: isRu ? 'Слушать звук' : 'Check Sound',
+        ph: isRu ? 'Вставьте ссылку YouTube...' : 'Paste YouTube link...',
+        go: isRu ? 'Найти' : 'Check',
+        p1: isRu ? '⭐ +30 проверок (50)' : '⭐ +30 Checks (50)',
+        p2: isRu ? '👑 30д PRO (150)' : '👑 30d PRO (150)',
+        p3: isRu ? '🔄 Абонемент PRO: 120⭐/мес (выгоднее на 20%)' : '🔄 PRO Subscription: 120⭐/mo (Save 20%)',
+        gt: isRu ? '🎁 Подарить сертификат другу ▾' : '🎁 Gift a Certificate to a Friend ▾',
+        g1: adm ? (isRu ? '🎁 +30 проверок (Бесплатно)' : '🎁 +30 Checks (Admin Free)') : (isRu ? '🎁 +30 проверок (50⭐)' : '🎁 +30 Checks (50⭐)'),
+        g2: adm ? (isRu ? '👑 30д PRO (Бесплатно)' : '👑 30d PRO (Admin Free)') : (isRu ? '👑 30д PRO (150⭐)' : '👑 30d PRO (150⭐)'),
+        giftMsg30: isRu ? '🎁 Подарок для тебя в CheckFilm: +30 бесплатных проверок фильмов! Нажми, чтобы активировать:' : '🎁 A gift for you in CheckFilm: +30 free movie checks! Tap to claim:',
+        giftMsgPro: isRu ? '👑 VIP-подарок для тебя в CheckFilm: 30 дней безлимитного PRO! Нажми, чтобы активировать:' : '👑 VIP Gift for you in CheckFilm: 30 days of Unlimited PRO! Tap to claim:',
+        giftClaimed: isRu ? '🎉 Подарочный сертификат активирован!' : '🎉 Gift certificate activated!',
+        inv: isRu ? '🤝 +3 проверки за приглашение друга' : '🤝 +3 Checks for inviting a friend',
+        shr: isRu ? '📤 Поделиться результатом' : '📤 Share result',
+        invMsg: isRu ? '🎬 Нашёл крутой бот — определяет любой фильм по звуку сцены или ссылке за пару секунд!' : '🎬 Found an awesome bot that identifies any movie by scene audio or link in seconds!',
+        shrFoot: isRu ? '\n\n🎬 Найдено через CheckFilm:' : '\n\n🎬 Found via CheckFilm:',
+        invDone: isRu ? '🎁 +3 проверки начислены за приглашение!' : '🎁 +3 checks added for inviting a friend!',
+        invUsed: isRu ? 'ℹ️ Бонус за приглашение уже был использован' : 'ℹ️ Referral bonus already claimed',
+        ready: isRu ? 'Готово к поиску' : 'Ready',
+        left: isRu ? '⚡ Осталось проверок: ' : '⚡ Checks left: ',
+        noLeft: isRu ? '⚠️ Бесплатные попытки закончились. Оформите абонемент или пригласите друга 🎁' : '⚠️ No checks left. Subscribe or invite a friend 🎁',
+        search: isRu ? '🧠 Анализирую сцену...' : '🧠 Analyzing scene...',
+        done: isRu ? '✅ Найдено!' : '✅ Done!',
+        listen: isRu ? '🎙️ Слушаю 15 сек...' : '🎙️ Listening 15s...'
+      };
+      document.getElementById('sub').textContent = T.sub;
+      document.getElementById('rec').textContent = T.rec;
+      document.getElementById('url').placeholder = T.ph;
+      document.getElementById('go').textContent = T.go;
+      document.getElementById('p1').textContent = T.p1;
+      document.getElementById('p2').textContent = T.p2;
+      document.getElementById('p3').textContent = T.p3;
+      document.getElementById('giftToggle').textContent = T.gt;
+      document.getElementById('g1').textContent = T.g1;
+      document.getElementById('g2').textContent = T.g2;
+      document.getElementById('inv').textContent = T.inv;
+      document.getElementById('shr').textContent = T.shr;
+      if (!window._claimed) document.getElementById('st').textContent = T.ready;
+    }
+    function updateBadge() {
+      const b = document.getElementById('b');
+      if (isAdmin()) b.textContent = '👑 Admin: Unlimited';
+      else if (Date.now() < proUntil) b.textContent = '👑 PRO Active';
+      else b.textContent = T.left + credits;
+    }
+    function checkGiftParam() {
+      const sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(location.search).get('gift') || '';
+      if (!sp) return;
+      const used = JSON.parse(localStorage.getItem('cf_used_gifts') || '[]');
+      if (used.includes(sp)) return;
+      if (sp.startsWith('g30_')) {
+        used.push(sp); localStorage.setItem('cf_used_gifts', JSON.stringify(used));
+        credits += 30; localStorage.setItem('cf_credits', String(credits));
+        window._claimed = true; document.getElementById('st').textContent = T.giftClaimed;
+      } else if (sp.startsWith('gpro_')) {
+        used.push(sp); localStorage.setItem('cf_used_gifts', JSON.stringify(used));
+        proUntil = Math.max(Date.now(), proUntil) + 30*86400000; localStorage.setItem('cf_pro_until', String(proUntil));
+        window._claimed = true; document.getElementById('st').textContent = T.giftClaimed;
+      }
+    }
+    applyTexts();
+    checkGiftParam();
+    updateBadge();
+    const tgScript = document.getElementById('tg');
+    tgScript.onload = function() {
+      tg = window.Telegram && window.Telegram.WebApp;
+      if (tg) { tg.ready(); tg.expand(); }
+      applyTexts();
+      checkGiftParam();
+      updateBadge();
+    };
+    tgScript.src = 'https://' + ['telegram', 'org'].join('.') + '/js/telegram-web-app.js';
+    document.getElementById('logo').onclick = function() {
+      taps++;
+      if (taps >= 5) { taps = 0; credits = 50; localStorage.setItem('cf_credits', '50'); updateBadge(); }
+    };
+    const st = document.getElementById('st'), res = document.getElementById('res'), resBox = document.getElementById('resBox');
+    function shareTg(text, targetUrl) {
+      const shareUrl = 'https://' + ['t', 'me'].join('.') + '/share/url?url=' + encodeURIComponent(targetUrl || BOT_URL) + '&text=' + encodeURIComponent(text);
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(shareUrl);
+      else window.open(shareUrl, '_blank');
+    }
+    function sendGiftLink(type) {
+      const code = (type === 'pro' ? 'gpro_' : 'g30_') + Date.now().toString(36);
+      const giftUrl = BOT_URL + '?startapp=' + code;
+      shareTg(type === 'pro' ? T.giftMsgPro : T.giftMsg30, giftUrl);
+    }
+    document.getElementById('giftToggle').onclick = function() {
+      const gb = document.getElementById('giftBox');
+      gb.style.display = gb.style.display === 'flex' ? 'none' : 'flex';
+    };
+    document.getElementById('inv').onclick = function() {
+      shareTg(T.invMsg);
+      if (!localStorage.getItem('cf_ref_used')) {
+        localStorage.setItem('cf_ref_used', '1');
+        credits += 3; localStorage.setItem('cf_credits', String(credits)); updateBadge();
+        st.textContent = T.invDone;
+      } else { st.textContent = T.invUsed; }
+    };
+    document.getElementById('shr').onclick = function() {
+      shareTg(res.textContent.slice(0, 350) + T.shrFoot);
+    };
+    function canSearch() {
+      if (isAdmin() || Date.now() < proUntil) return true;
+      if (credits > 0) { credits--; localStorage.setItem('cf_credits', String(credits)); updateBadge(); return true; }
+      st.textContent = T.noLeft; return false;
+    }
+    async function pay(plan) {
+      if (isAdmin() && (plan === 'gift_pack30' || plan === 'gift_pro30')) {
+        sendGiftLink(plan === 'gift_pro30' ? 'pro' : '30');
+        return;
+      }
+      st.textContent = '⏳ Telegram Stars...';
+      try {
+        const r = await fetch('/api/stars', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({plan}) });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error);
+        if (tg && tg.openInvoice) {
+          tg.openInvoice(d.invoiceLink, s => {
+            if (s === 'paid') {
+              if (plan === 'gift_pack30') sendGiftLink('30');
+              else if (plan === 'gift_pro30') sendGiftLink('pro');
+              else if (plan === 'pro30' || plan === 'sub30') { proUntil = Math.max(Date.now(), proUntil) + 30*86400000; localStorage.setItem('cf_pro_until', String(proUntil)); }
+              else { credits += 30; localStorage.setItem('cf_credits', String(credits)); }
+              updateBadge(); st.textContent = '🎉 OK!';
+            } else st.textContent = s;
+          });
+        } else window.open(d.invoiceLink, '_blank');
+      } catch (e) { st.textContent = '❌ ' + e.message; }
+    }
+    document.getElementById('p1').onclick = () => pay('pack30');
+    document.getElementById('p2').onclick = () => pay('pro30');
+    document.getElementById('p3').onclick = () => pay('sub30');
+    document.getElementById('g1').onclick = () => pay('gift_pack30');
+    document.getElementById('g2').onclick = () => pay('gift_pro30');
+    async function ask(body) {
+      if (!canSearch()) return;
+      st.textContent = T.search; resBox.style.display = 'none';
+      try {
+        const r = await fetch('/api/find', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...body, lang: getLang()}) });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error);
+        res.textContent = String(d.text || '').replace(/\*\*/g, '').replace(/###\s*/g, '');
+        resBox.style.display = 'block'; st.textContent = T.done;
+      } catch (e) { st.textContent = '❌ ' + e.message; }
+    }
+    document.getElementById('go').onclick = () => {
+      const videoUrl = document.getElementById('url').value.trim();
+      if (videoUrl) ask({ mode:'youtube', videoUrl });
+    };
+    document.getElementById('rec').onclick = async () => {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ audio:true });
+        const mr = new MediaRecorder(s), ch = [];
+        mr.ondataavailable = e => ch.push(e.data);
+        mr.onstop = () => {
+          s.getTracks().forEach(t => t.stop());
+          document.getElementById('rec').classList.remove('rec');
+          const r = new FileReader();
+          r.onloadend = () => ask({ mode:'audio', base64Audio: String(r.result).split(',')[1], mimeType: 'audio/webm' });
+          r.readAsDataURL(new Blob(ch));
+        };
+        mr.start(); document.getElementById('rec').classList.add('rec'); st.textContent = T.listen;
+        setTimeout(() => mr.stop(), 15000);
+      } catch (e) { st.textContent = '❌ Mic: ' + e.message; }
+    };
+  </script>
+</body>
+</html>
