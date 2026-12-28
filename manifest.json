@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "CheckFilm — Movie & Sound Finder",
+  "short_name": "CheckFilm",
+  "description": "Identify any movie or TV series by scene audio or YouTube link in seconds.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#121212",
+  "theme_color": "#2aabee",
+  "categories": ["entertainment", "utilities"],
+  "icons": [
+    {
+      "src": "/icon-192.png.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
