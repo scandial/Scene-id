@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.mycheckfilm.twa",
+        "sha256_cert_fingerprints": ["55:30:04:BA:84:6E:65:3A:47:69:D6:53:7F:65:EC:D0:DD:ED:92:96:32:3E:CC:4D:CC:28:02:BA:DD:DA:C1:8B"]
+      }
+    }]
