@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     const host = ['generativelanguage', 'googleapis', 'com'].join('.');
     const url = 'https://' + host + '/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
 
-    const strictRule = `STRICT RULE: Watch the actual video or listen to the actual audio. Ignore clickbait titles. Rely ONLY on actual frames, dialogue, faces, and audio. NEVER invent a fake plot. If unsure or if it is not a movie/TV series, write in 2 short sentences that you cannot confirm a movie title and ask the user to record the scene audio using the ${btnName} button. Keep your answer concise (under 90 words), structured (Title, Year, Actors, Scene), strictly in ISO language "${targetLang}".`;
+    const strictRule = `STRICT RULE: Watch the actual video or listen to the actual audio. Ignore YouTube titles or descriptions. Reply concisely in ${targetLang} with exact Title/Author/Artist, Year, and context. Do not use ** markdown.`;
 
     async function callGemini(parts) {
       const r = await fetch(url, {
@@ -27,7 +27,7 @@ export default async function handler(req, res) {
     }
 
     if (mode === 'youtube' && videoUrl) {
-      const prompt = `Identify the REAL original movie or TV series in this video. ${strictRule}`;
+      const prompt = `Identify what is in this video: a movie, TV series, cartoon, anime, audiobook (author, title, narrator), music track (artist, song), or show. ${strictRule}`;
       let resG = await callGemini([
         { fileData: { fileUri: videoUrl }, videoMetadata: { startOffset: '120s', endOffset: '300s' } },
         { text: prompt }
@@ -45,7 +45,7 @@ export default async function handler(req, res) {
     if (mode === 'audio' && base64Audio) {
       const resG = await callGemini([
         { inlineData: { mimeType: mimeType || 'audio/webm', data: base64Audio } },
-        { text: `Identify the exact movie or TV series from this audio. ${strictRule}` }
+       { text: `Identify what is in this audio: a movie, TV series, cartoon, anime, audiobook (author, title, narrator), or music track (artist, song). ${strictRule}` }
       ]);
       if (!resG.ok) return res.status(resG.status).json({ error: resG.data.error?.message || 'Gemini API Error' });
       return res.status(200).json({ text: resG.data.candidates?.[0]?.content?.parts?.[0]?.text || 'No result' });
