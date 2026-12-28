@@ -98,6 +98,7 @@
     function shareTg(text,u){
       const link='https://'+['t','me'].join('.')+'/share/url?url='+encodeURIComponent(u||BOT_URL)+'&text='+encodeURIComponent(text);
       window.location.href=link;
+    }
     function sendGift(t){
       const code=(t==='pro'?'gpro_':'g30_')+Date.now().toString(36);
       shareTg(t==='pro'?T.gmPro:T.gm30,BOT_URL+'?startapp='+code);
