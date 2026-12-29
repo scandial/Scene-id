@@ -25,7 +25,7 @@ function applyTexts(){
     iUsed:ru?'ℹ️ Бонус за приглашение уже был использован':'ℹ️ Referral bonus already claimed',
     ready:ru?'Готово к поиску':'Ready',left:ru?'⚡ Осталось проверок: ':'⚡ Checks left: ',
     noLeft:ru?'⚠️ Бесплатные попытки закончились. Оформите абонемент или пригласите друга 🎁':'⚠️ No checks left. Subscribe or invite a friend 🎁',
-    search:ru?'🧠 Анализирую...':'🧠 Analyzing...',done:ru?'✅ Найдено!':'✅ Done!',listen:ru?'🎙️ Слушаю 15 сек...':'🎙️ Listening 15s...'
+    search:ru?'🧠 Анализирую...':'🧠 Analyzing...',done:ru?'✅ Найдено!':'✅ Done!',listen:ru?'🎙️ Слушаю 8 сек...':'🎙️ Listening 8s...'
   };
   $('sub').textContent=T.sub;$('rec').textContent=T.rec;$('url').placeholder=T.ph;$('go').textContent=T.go;
   $('p1').textContent=T.p1;$('p2').textContent=T.p2;$('p3').textContent=T.p3;$('giftToggle').textContent=T.gt;
@@ -66,17 +66,7 @@ async function pay(plan){
     const r=await fetch('/api/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan})});
     const d=await r.json();
     if(!r.ok)throw new Error(d.error||'Payment error');
-    if(tg&&tg.platform&&tg.platform!=='unknown'&&tg.openInvoice){
-      tg.openInvoice(d.invoiceLink,st=>{
-        if(st==='paid'){
-          if(plan==='gift_pack30')sendGift('30');
-          else if(plan==='gift_pro30')sendGift('pro');
-          else if(plan==='pro30'||plan==='sub30'){proUntil=Math.max(Date.now(),proUntil)+30*86400000;localStorage.setItem('cf_pro_until',String(proUntil));}
-          else{credits+=30;localStorage.setItem('cf_credits',String(credits));}
-          updateBadge();$('st').textContent='🎉 OK!';
-        }else{$('st').textContent=st;}
-      });
-    }else{window.location.href=d.invoiceLink;}
+    window.location.href=d.invoiceLink;
   }catch(e){$('st').textContent='❌ '+e.message;}
 }
 
@@ -108,8 +98,6 @@ $('rec').onclick=async()=>{
       rd.readAsDataURL(new Blob(ch));
     };
     mr.start();$('rec').classList.add('rec');$('st').textContent=T.listen;
-    setTimeout(()=>mr.stop(),15000);
+    setTimeout(()=>mr.stop(),8000);
   }catch(e){$('st').textContent='❌ Mic: '+e.message;}
 };
-
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
