@@ -63,7 +63,7 @@ async function pay(plan){
   if(isAdmin()&&(plan==='gift_pack30'||plan==='gift_pro30')){sendGift(plan==='gift_pro30'?'pro':'30');return;}
   $('st').textContent='⏳ Telegram Stars...';
   try{
-    const r=await fetch('/api/stars',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan})});
+    const r=await fetch('/api/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan})});
     const d=await r.json();
     if(!r.ok)throw new Error(d.error||'Payment error');
     if(tg&&tg.platform&&tg.platform!=='unknown'&&tg.openInvoice){
