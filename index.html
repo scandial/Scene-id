@@ -5,50 +5,98 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>CheckFilm — Culture, Movie & Sound Finder</title>
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#0f1c16">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="dark light">
   <script id="tg"></script>
   <style>
-    body{margin:0;padding:20px 16px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#0f1c16;color:#f0f5f2;display:flex;flex-direction:column;align-items:center}
-    h1{margin:10px 0 6px;font-size:28px;cursor:pointer;user-select:none;color:#ffffff}
-    .sub{color:#a8b8af;font-size:14px;text-align:center;margin-bottom:14px;max-width:320px}
-    .badge{background:#192b22;padding:6px 16px;border-radius:20px;color:#e6c253;font-weight:600;margin-bottom:24px;font-size:13px;cursor:pointer;border:1px solid #284235}
-    .mic{width:150px;height:150px;border-radius:50%;border:none;background:linear-gradient(135deg,#1d5fa3,#0c2b4d);color:#fff;font-size:18px;font-weight:bold;margin-bottom:24px;box-shadow:0 10px 28px rgba(13,60,115,.45)}
-    .mic.rec{background:linear-gradient(135deg,#ff3b30,#c92a2a)}
-    .row{display:flex;gap:8px;width:100%;max-width:390px;margin-bottom:14px}
-    input{flex:1;padding:12px;border-radius:12px;border:1px solid #2a4035;background:#16261f;color:#f0f5f2;font-size:14px}
-    .btn{padding:12px 18px;border-radius:12px;border:none;background:#1e78bd;color:#fff;font-weight:bold;font-size:14px}
-    #proBox{display:none;flex-direction:column;gap:8px;width:100%;max-width:390px;background:#16261f;padding:14px;border-radius:14px;border:1px solid #2a4035;margin-bottom:12px;box-sizing:border-box}
-    .proTitle{font-size:13px;font-weight:bold;color:#f0f5f2;text-align:center;margin-bottom:4px}
-    .pay{width:100%;padding:11px;border-radius:10px;border:1px solid #2a4035;background:#1e3329;color:#f0f5f2;font-weight:bold;font-size:13px}
-    .subbtn{width:100%;padding:11px;border-radius:10px;border:1px solid #9e7b1b;background:#2e2610;color:#f5d576;font-weight:bold;font-size:13px}
-    .invite{width:100%;max-width:390px;padding:11px;border-radius:12px;border:1px solid #2a4035;background:#182921;color:#d6e3dc;font-weight:600;font-size:13px;margin-bottom:8px}
-    .donate{width:100%;max-width:390px;padding:10px;border-radius:12px;border:1px solid #6b5518;background:#241e0d;color:#f5d576;font-weight:600;font-size:13px;margin-bottom:10px}
-    #st{margin:8px 0;color:#9eb0a6;text-align:center;font-size:14px}
-    #resBox{width:100%;max-width:390px;background:#16261f;padding:16px;border-radius:14px;display:none;box-sizing:border-box;border:1px solid #2a4035;margin-top:6px}
-    #res{white-space:pre-wrap;line-height:1.5;font-size:15px;margin-bottom:12px;color:#f0f5f2}
-    .share{width:100%;padding:11px;border-radius:10px;border:none;background:#233b30;color:#f0f5f2;font-weight:bold;font-size:14px}
-    .foot{margin-top:20px;font-size:11px;color:#6c8075}
-    .foot a{color:#8fa398;text-decoration:none}
+    :root{
+      --bg:#21050b;--fg:#faf3eb;--sub:#e3cbc5;--card:rgba(36,6,13,.88);--bd:#7d2236;--btn:#5c1424;--badge-bg:rgba(61,13,24,.92);--badge-fg:#f5d576;--inv-bg:rgba(56,12,22,.72);--don-bg:#361013;--don-fg:#f5d576;--don-bd:#a88220;--curtain-op:1
+    }
+    @media(prefers-color-scheme:light){
+      :root{
+        --bg:#f7f1eb;--fg:#2b0c13;--sub:#6e4750;--card:rgba(255,255,255,.92);--bd:#d9bfc5;--btn:#ebd8dc;--badge-bg:#ebd8dc;--badge-fg:#5c1324;--inv-bg:rgba(255,255,255,.8);--don-bg:#fcf4e3;--don-fg:#6e4b00;--don-bd:#d4af37;--curtain-op:.22
+      }
+    }
+    body{margin:0;min-height:100vh;padding:24px 16px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:radial-gradient(circle at 50% 28%,#5e1222 0%,#26060d 62%,#140206 100%);background-color:var(--bg);color:var(--fg);display:flex;flex-direction:column;align-items:center;box-sizing:border-box;position:relative;overflow-x:hidden}
+    @media(prefers-color-scheme:light){body{background:radial-gradient(circle at 50% 25%,#fffaf5 0%,#f0e2d8 100%)}}
+    .stage{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:var(--curtain-op)}
+    .wrap{position:relative;z-index:1;width:100%;max-width:390px;display:flex;flex-direction:column;align-items:center}
+    h1{margin:12px 0 6px;font-size:28px;cursor:pointer;user-select:none;text-shadow:0 2px 12px rgba(0,0,0,.45)}
+    .sub{color:var(--sub);font-size:14px;text-align:center;margin-bottom:14px;max-width:300px}
+    .badge{background:var(--badge-bg);padding:6px 16px;border-radius:20px;color:var(--badge-fg);font-weight:600;margin-bottom:24px;font-size:13px;cursor:pointer;border:1px solid var(--bd)}
+    .mic{width:150px;height:150px;border-radius:50%;border:2px solid rgba(245,213,118,.5);background:radial-gradient(circle at 35% 30%,#a8203e,#4f0b1a);color:#fff;font-size:18px;font-weight:bold;margin-bottom:24px;box-shadow:0 12px 32px rgba(0,0,0,.55)}
+    .mic.rec{background:radial-gradient(circle at 35% 30%,#ff453a,#9e1919);border-color:#fff}
+    .row{display:flex;gap:8px;width:100%;margin-bottom:14px}
+    input{flex:1;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--fg);font-size:14px}
+    .btn{padding:12px 18px;border-radius:12px;border:1px solid rgba(245,213,118,.4);background:#7a182e;color:#fff;font-weight:bold;font-size:14px}
+    #proBox{display:none;flex-direction:column;gap:8px;width:100%;background:var(--card);padding:14px;border-radius:14px;border:1px solid var(--bd);margin-bottom:12px;box-sizing:border-box}
+    .proTitle{font-size:13px;font-weight:bold;text-align:center;margin-bottom:4px}
+    .pay{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--btn);color:var(--fg);font-weight:bold;font-size:13px}
+    .subbtn{width:100%;padding:11px;border-radius:10px;border:1px solid var(--don-bd);background:var(--don-bg);color:var(--don-fg);font-weight:bold;font-size:13px}
+    .invite{width:100%;padding:11px;border-radius:12px;border:1px solid var(--bd);background:var(--inv-bg);color:var(--fg);font-weight:600;font-size:13px;margin-bottom:8px}
+    .donate{width:100%;padding:10px;border-radius:12px;border:1px solid var(--don-bd);background:var(--don-bg);color:var(--don-fg);font-weight:600;font-size:13px;margin-bottom:10px}
+    #st{margin:8px 0;color:var(--sub);text-align:center;font-size:14px}
+    #resBox{width:100%;background:var(--card);padding:16px;border-radius:14px;display:none;box-sizing:border-box;border:1px solid var(--bd);margin-top:6px;backdrop-filter:blur(6px)}
+    #res{white-space:pre-wrap;line-height:1.5;font-size:15px;margin-bottom:12px}
+    .share{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--btn);color:var(--fg);font-weight:bold;font-size:14px}
+    .foot{margin-top:20px;font-size:11px;color:var(--sub)}
+    .foot a{color:var(--sub);text-decoration:none}
   </style>
 </head>
 <body>
-  <h1 id="logo">🎬 CheckFilm</h1>
-  <div id="sub" class="sub"></div>
-  <div id="b" class="badge"></div>
-  <button id="rec" class="mic"></button>
-  <div class="row"><input id="url"><button id="go" class="btn"></button></div>
-  <div id="proBox">
-    <div id="proTitle" class="proTitle"></div>
-    <button id="p3" class="subbtn"></button>
-    <button id="p2" class="pay"></button>
-    <button id="p1" class="pay"></button>
+  <svg class="stage" viewBox="0 0 400 800" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="velvet" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#2b040c"/>
+        <stop offset="22%" stop-color="#6e1125"/>
+        <stop offset="45%" stop-color="#380611"/>
+        <stop offset="72%" stop-color="#7a142b"/>
+        <stop offset="100%" stop-color="#24030a"/>
+      </linearGradient>
+      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fce38a"/>
+        <stop offset="50%" stop-color="#d4af37"/>
+        <stop offset="100%" stop-color="#8c6b14"/>
+      </linearGradient>
+    </defs>
+    <!-- Левая театральная штора с подхватом -->
+    <path d="M0,0 L115,0 C95,180 75,340 42,460 C72,560 85,680 95,800 L0,800 Z" fill="url(#velvet)"/>
+    <path d="M22,0 C18,180 14,340 8,460 C16,560 20,680 24,800" stroke="#1a0207" stroke-width="5" fill="none" opacity=".6"/>
+    <path d="M56,0 C48,180 38,340 22,460 C38,560 46,680 52,800" stroke="#8f1933" stroke-width="4" fill="none" opacity=".55"/>
+    <path d="M88,0 C74,180 58,340 34,460 C56,560 66,680 74,800" stroke="#1a0207" stroke-width="5" fill="none" opacity=".65"/>
+    <!-- Левый золотой подхват -->
+    <path d="M0,445 Q24,468 44,458" stroke="url(#gold)" stroke-width="6" stroke-linecap="round" fill="none"/>
+    <circle cx="44" cy="462" r="5" fill="url(#gold)"/>
+    <!-- Правая театральная штора с подхватом -->
+    <path d="M400,0 L285,0 C305,180 325,340 358,460 C328,560 315,680 305,800 L400,800 Z" fill="url(#velvet)"/>
+    <path d="M378,0 C382,180 386,340 392,460 C384,560 380,680 376,800" stroke="#1a0207" stroke-width="5" fill="none" opacity=".6"/>
+    <path d="M344,0 C352,180 362,340 378,460 C362,560 354,680 348,800" stroke="#8f1933" stroke-width="4" fill="none" opacity=".55"/>
+    <path d="M312,0 C326,180 342,340 366,460 C344,560 334,680 326,800" stroke="#1a0207" stroke-width="5" fill="none" opacity=".65"/>
+    <!-- Правый золотой подхват -->
+    <path d="M400,445 Q376,468 356,458" stroke="url(#gold)" stroke-width="6" stroke-linecap="round" fill="none"/>
+    <circle cx="356" cy="462" r="5" fill="url(#gold)"/>
+    <!-- Верхний бархатный ламбрекен с золотой бахромой -->
+    <path d="M0,0 L400,0 L400,32 Q350,58 300,32 Q250,58 200,32 Q150,58 100,32 Q50,58 0,32 Z" fill="url(#velvet)"/>
+    <path d="M0,32 Q50,58 100,32 Q150,58 200,32 Q250,58 300,32 Q350,58 400,32" stroke="url(#gold)" stroke-width="2.5" fill="none"/>
+  </svg>
+
+  <div class="wrap">
+    <h1 id="logo">🎬 CheckFilm</h1>
+    <div id="sub" class="sub"></div>
+    <div id="b" class="badge"></div>
+    <button id="rec" class="mic"></button>
+    <div class="row"><input id="url"><button id="go" class="btn"></button></div>
+    <div id="proBox">
+      <div id="proTitle" class="proTitle"></div>
+      <button id="p3" class="subbtn"></button>
+      <button id="p2" class="pay"></button>
+      <button id="p1" class="pay"></button>
+    </div>
+    <button id="inv" class="invite"></button>
+    <button id="don" class="donate"></button>
+    <div id="st"></div>
+    <div id="resBox"><div id="res"></div><button id="shr" class="share"></button></div>
+    <div class="foot"><a href="/privacy.html">Privacy Policy</a></div>
   </div>
-  <button id="inv" class="invite"></button>
-  <button id="don" class="donate"></button>
-  <div id="st"></div>
-  <div id="resBox"><div id="res"></div><button id="shr" class="share"></button></div>
-  <div class="foot"><a href="/privacy.html">Privacy Policy</a></div>
-  <script src="/app.js?v=11"></script>
+  <script src="/app.js?v=14"></script>
 </body>
 </html>
