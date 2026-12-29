@@ -1,7 +1,7 @@
 const ADMIN_ID=1608422568,BOT_URL='https://'+['t','me'].join('.')+'/mycheckfilm_bot/app';
 let tg=window.Telegram&&window.Telegram.WebApp,taps=0;
 if(!localStorage.getItem('cf_trial_end')){
-  localStorage.setItem('cf_trial_end',String(Date.now()+7*86400000));
+  localStorage.setItem('cf_trial_end',String(Date.now()+21*86400000));
 }
 let proUntil=parseInt(localStorage.getItem('cf_pro_until')||localStorage.getItem('cf_trial_end')||'0',10);
 let credits=parseInt(localStorage.getItem('cf_credits')||'0',10);
