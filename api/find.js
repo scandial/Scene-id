@@ -7,20 +7,12 @@ export default async function handler(req, res) {
 
   try {
     const { mode, videoUrl, base64Audio, mimeType, lang } = req.body || {};
-    const ru = lang === 'ru';
-    const targetLang = ru ? 'Russian' : 'English';
-    const noAudioMsg = ru
-      ? '🔇 Не удалось точно распознать (слишком тихо, обрывок или шум). Попробуйте поднести ближе к звуку или вставьте ссылку.'
-      : '🔇 Could not identify with certainty (too quiet, too short, or noisy). Move closer to the audio or paste a link.';
-
-    const strictRule = `STRICT RULES:
-1. ALWAYS reply strictly in ${targetLang} language.
-2. Listen carefully to character names, dialogue, music, and plot details in the actual video/audio — ignore fake upload titles and find the TRUE original movie, series, opera, theatre play, song, or book!
-3. NEVER guess or invent a title! If the audio is muffled or you are less than 95% sure, output ONLY: "${noAudioMsg}"
-4. Only when 95%+ certain, reply concisely in ${targetLang}:
-1) Original Title & Year
-2) Director / Author / Artist & Main Actors
-3) Brief scene/plot context. Do not use ** markdown.`;
+    const targetLang = lang === 'ru' ? 'Russian' : 'English';
+    const prompt = `Identify the exact original movie, series, opera, theatre play, song, or audiobook in this clip. Ignore fake upload titles and determine the true original work by dialogue, characters, music, or plot. Reply concisely in ${targetLang} with:
+1) Title & Year
+2) Director / Author / Artist
+3) Brief description of the scene.
+Do not use ** markdown.`;
 
     let parts = [];
     if (mode === 'youtube' && videoUrl) {
@@ -29,12 +21,12 @@ export default async function handler(req, res) {
       const ytHost = ['www', 'youtube', 'com'].join('.');
       const cleanUrl = ytId ? 'https://' + ytHost + '/watch?v=' + ytId[1] : raw;
       parts = [
-        { text: `Watch and listen to this 1-minute clip carefully (pay attention to character names and dialogue) to identify the true original work. ${strictRule}` },
-        { file_data: { file_uri: cleanUrl }, video_metadata: { start_offset: '120s', end_offset: '180s' } }
+        { text: prompt },
+        { file_data: { file_uri: cleanUrl }, video_metadata: { start_offset: '300s', end_offset: '360s' } }
       ];
     } else if (mode === 'audio' && base64Audio) {
       parts = [
-        { text: `Listen to this 8-second audio recording. ${strictRule}` },
+        { text: prompt },
         { inline_data: { mime_type: mimeType || 'audio/webm', data: base64Audio } }
       ];
     } else {
@@ -47,12 +39,15 @@ export default async function handler(req, res) {
     const r = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts }] })
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { maxOutputTokens: 400, temperature: 0.2 }
+      })
     });
     const d = await r.json();
     if (!r.ok) return res.status(r.status).json({ error: d.error?.message || 'Model error' });
 
-    const text = d.candidates?.[0]?.content?.parts?.[0]?.text || noAudioMsg;
+    const text = d.candidates?.[0]?.content?.parts?.[0]?.text || 'Not found';
     return res.status(200).json({ text });
   } catch (e) {
     return res.status(500).json({ error: e.message });
