@@ -169,9 +169,9 @@
     };
     $('rec').onclick = async () => {
       try {
-        const strm = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mr = new MediaRecorder(strm);
-        const ch = [];
+        const audioCfg = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+const strm = await navigator.mediaDevices.getUserMedia({ audio: audioCfg });
+const mr = new MediaRecorder(strm), ch = [];
         mr.ondataavailable = e => ch.push(e.data);
         mr.onstop = () => {
           strm.getTracks().forEach(t => t.stop());
