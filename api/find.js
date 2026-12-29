@@ -29,8 +29,8 @@ export default async function handler(req, res) {
       const ytHost = ['www', 'youtube', 'com'].join('.');
       const cleanUrl = ytId ? 'https://' + ytHost + '/watch?v=' + ytId[1] : raw;
       parts = [
-        { text: `Watch and listen to this video carefully (pay attention to character names and dialogue) to identify the true original work. ${strictRule}` },
-        { file_data: { file_uri: cleanUrl } }
+        { text: `Watch and listen to this 1-minute clip carefully (pay attention to character names and dialogue) to identify the true original work. ${strictRule}` },
+        { file_data: { file_uri: cleanUrl }, video_metadata: { start_offset: '120s', end_offset: '180s' } }
       ];
     } else if (mode === 'audio' && base64Audio) {
       parts = [
@@ -43,23 +43,17 @@ export default async function handler(req, res) {
 
     const host = ['generativelanguage', 'googleapis', 'com'].join('.');
     const url = 'https://' + host + '/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
-    let lastErr = 'Service busy, try again';
 
-    for (let i = 0; i < 2; i++) {
-      const r = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts }] })
-      });
-      const d = await r.json();
-      if (r.ok) {
-        const text = d.candidates?.[0]?.content?.parts?.[0]?.text || noAudioMsg;
-        return res.status(200).json({ text });
-      }
-      lastErr = d.error?.message || 'Model error';
-      await new Promise(ok => setTimeout(ok, 1200));
-    }
-    return res.status(503).json({ error: lastErr });
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts }] })
+    });
+    const d = await r.json();
+    if (!r.ok) return res.status(r.status).json({ error: d.error?.message || 'Model error' });
+
+    const text = d.candidates?.[0]?.content?.parts?.[0]?.text || noAudioMsg;
+    return res.status(200).json({ text });
   } catch (e) {
     return res.status(500).json({ error: e.message });
   }
