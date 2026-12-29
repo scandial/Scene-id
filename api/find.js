@@ -15,7 +15,7 @@ export default async function handler(req, res) {
 
     const strictRule = `STRICT RULES:
 1. ALWAYS reply strictly in ${targetLang} language.
-2. Listen carefully to character names, dialogue, music, and plot details in the actual video/audio — ignore fake/clickbait upload titles and find the TRUE original movie, series, opera, theatre play, song, or book!
+2. Listen carefully to character names, dialogue, music, and plot details in the actual video/audio — ignore fake upload titles and find the TRUE original movie, series, opera, theatre play, song, or book!
 3. NEVER guess or invent a title! If the audio is muffled or you are less than 95% sure, output ONLY: "${noAudioMsg}"
 4. Only when 95%+ certain, reply concisely in ${targetLang}:
 1) Original Title & Year
@@ -26,7 +26,8 @@ export default async function handler(req, res) {
     if (mode === 'youtube' && videoUrl) {
       const raw = (String(videoUrl).match(/https?:\/\/[^\s]+/) || [videoUrl])[0];
       const ytId = raw.match(/(?:youtu\.be\/|v=|\/shorts\/)([a-zA-Z0-9_-]{11})/);
-      const cleanUrl = ytId ? 'https://youtube.com' + ytId[1] : raw;
+      const ytHost = ['www', 'youtube', 'com'].join('.');
+      const cleanUrl = ytId ? 'https://' + ytHost + '/watch?v=' + ytId[1] : raw;
       parts = [
         { text: `Watch and listen to this video carefully (pay attention to character names and dialogue) to identify the true original work. ${strictRule}` },
         { file_data: { file_uri: cleanUrl } }
