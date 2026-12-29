@@ -10,12 +10,10 @@ export default async function handler(req, res) {
     const ru = lang === 'ru';
     const targetLang = ru ? 'Russian' : 'English';
     const noAudioMsg = ru
-      ? '🔇 Не удалось чётко расслышать слова или мелодию (слишком тихо или далеко). Поднесите телефон ближе к динамику и попробуйте снова.'
-      : '🔇 Could not hear the words or melody clearly (too quiet or far). Move closer to the speaker and try again.';
+      ? '🔇 Не удалось точно расслышать за 8 сек (слишком тихо или только заставка). Нажмите кнопку «Слушать 15 сек» и поднесите телефон ближе к звуку.'
+      : '🔇 Could not identify clearly in 8s (too quiet or intro). Tap "Listen 15s" and move closer to the speaker.';
 
     let parts = [];
-    let useSearch = false;
-
     if (mode === 'youtube' && videoUrl) {
       const raw = (String(videoUrl).match(/https?:\/\/[^\s]+/) || [videoUrl])[0];
       const ytId = raw.match(/(?:youtu\.be\/|v=|\/shorts\/)([a-zA-Z0-9_-]{11})/);
@@ -30,12 +28,10 @@ export default async function handler(req, res) {
         { file_data: { file_uri: cleanUrl }, video_metadata: { start_offset: '0s', end_offset: '180s' } }
       ];
     } else if (mode === 'audio' && base64Audio) {
-      useSearch = true;
-      const audioPrompt = `Listen carefully to this 8-second audio clip from a TV, speaker, or audiobook.
-1. Transcribe the exact spoken words, sentences, or character names you hear.
-2. Use Google Search to look up the exact transcribed quote/lines in books, plays, movies, operas, or song lyrics to verify the true source!
-3. If the audio is muffled, noisy, or you cannot hear clear words/melody, output ONLY: "${noAudioMsg}"
-4. NEVER guess or invent a famous book if the quote does not match! Only when confirmed, reply concisely in ${targetLang} with:
+      const audioPrompt = `Listen carefully to this audio clip from a TV, speaker, or audiobook.
+1. Carefully transcribe the exact spoken words, character names, or lyrics you hear.
+2. If the audio is muffled, noisy, only an intro/silence, or you cannot clearly hear distinct words or melody, output ONLY: "${noAudioMsg}"
+3. STRICTLY FORBIDDEN to guess or invent a random famous book/movie if you are not 100% certain of the exact match from the heard words! Only when 100% certain, reply concisely in ${targetLang} with:
 1) Exact Title & Year
 2) Author / Director / Artist
 3) Brief context based on the heard quote. Do not use ** markdown.`;
@@ -50,16 +46,13 @@ export default async function handler(req, res) {
     const host = ['generativelanguage', 'googleapis', 'com'].join('.');
     const url = 'https://' + host + '/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
 
-    const payload = {
-      contents: [{ parts }],
-      generationConfig: { maxOutputTokens: 400, temperature: 0.1 }
-    };
-    if (useSearch) payload.tools = [{ googleSearch: {} }];
-
     const r = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { maxOutputTokens: 400, temperature: 0.0 }
+      })
     });
     const d = await r.json();
     if (!r.ok) return res.status(r.status).json({ error: d.error?.message || 'Model error' });
