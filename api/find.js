@@ -24,9 +24,10 @@ export default async function handler(req, res) {
 
     let parts = [];
     if (mode === 'youtube' && videoUrl) {
+      const cleanUrl = (String(videoUrl).match(/https?:\/\/[^\s]+/) || [videoUrl])[0];
       parts = [
         { text: `Identify the exact work and original author in this video/audio. ${strictRule}` },
-        { file_data: { file_uri: videoUrl }, video_metadata: { start_offset: '120s', end_offset: '180s' } }
+        { file_data: { file_uri: cleanUrl }, video_metadata: { start_offset: '120s', end_offset: '180s' } }
       ];
     } else if (mode === 'audio' && base64Audio) {
       parts = [
@@ -38,11 +39,10 @@ export default async function handler(req, res) {
     }
 
     const host = ['generativelanguage', 'googleapis', 'com'].join('.');
-    const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
-    let lastErr = 'All models busy';
+    const url = 'https://' + host + '/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
+    let lastErr = 'Service busy, try again';
 
-    for (const m of models) {
-      const url = 'https://' + host + '/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key);
+    for (let i = 0; i < 2; i++) {
       const r = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -54,6 +54,7 @@ export default async function handler(req, res) {
         return res.status(200).json({ text });
       }
       lastErr = d.error?.message || 'Model error';
+      await new Promise(ok => setTimeout(ok, 1200));
     }
     return res.status(503).json({ error: lastErr });
   } catch (e) {
