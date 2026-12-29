@@ -8,10 +8,10 @@ export default async function handler(req, res) {
   try {
     const { mode, videoUrl, base64Audio, mimeType, lang } = req.body || {};
     const targetLang = lang === 'ru' ? 'Russian' : 'English';
-    const prompt = `Identify the exact original movie, series, opera, theatre play, song, or audiobook in this clip. Ignore fake upload titles and determine the true original work by dialogue, characters, music, or plot. Reply concisely in ${targetLang} with:
-1) Title & Year
-2) Director / Author / Artist
-3) Brief description of the scene.
+    const prompt = `Identify the exact original movie, series, opera, theatre play, song, or audiobook. Pay close attention to opening credits, on-screen text, studio logos, spoken character names, cast faces, and dialogue (ignore fake upload titles). Reply concisely in ${targetLang} with:
+1) Original Title & Year
+2) Director / Author / Artist & Main Cast
+3) Brief context of the opening/scene.
 Do not use ** markdown.`;
 
     let parts = [];
@@ -22,7 +22,7 @@ Do not use ** markdown.`;
       const cleanUrl = ytId ? 'https://' + ytHost + '/watch?v=' + ytId[1] : raw;
       parts = [
         { text: prompt },
-        { file_data: { file_uri: cleanUrl }, video_metadata: { start_offset: '300s', end_offset: '360s' } }
+        { file_data: { file_uri: cleanUrl }, video_metadata: { start_offset: '0s', end_offset: '180s' } }
       ];
     } else if (mode === 'audio' && base64Audio) {
       parts = [
@@ -41,7 +41,7 @@ Do not use ** markdown.`;
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts }],
-        generationConfig: { maxOutputTokens: 400, temperature: 0.2 }
+        generationConfig: { maxOutputTokens: 400, temperature: 0.1 }
       })
     });
     const d = await r.json();
