@@ -113,7 +113,7 @@
       try{
         const r=await fetch('/api/stars',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan})}),d=await r.json();
         if(!r.ok)throw new Error(d.error);
-        if (tg && tg.initData && tg.openInvoice) {
+        if (tg && tg.platform && tg.platform !== 'unknown' && tg.openInvoice) {
           tg.openInvoice(d.invoiceLink, st => {
             if (st === 'paid') {
               if (plan === 'gift_pack30') sendGift('30');
