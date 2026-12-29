@@ -5,8 +5,9 @@ let credits=Number(localStorage.getItem('cf_credits')||0);
 let tap=0;
 let longListen=false;
 
+const minTrial=Date.now()+21*86400000;
 if(!localStorage.getItem('cf_trial_end')){
-  localStorage.setItem('cf_trial_end',String(Date.now()+21*86400000));
+  localStorage.setItem('cf_trial_end',String(minTrial));
 }
 const trialEnd=Number(localStorage.getItem('cf_trial_end'));
 if(trialEnd>proUntil)proUntil=trialEnd;
@@ -113,7 +114,9 @@ $('rec').onclick=async()=>{
   try{
     const sec=longListen?15:8;
     const strm=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
-    const mr=new MediaRecorder(strm),ch=[];
+    let mr;
+    try{mr=new MediaRecorder(strm,{audioBitsPerSecond:128000});}catch(e){mr=new MediaRecorder(strm);}
+    const ch=[];
     mr.ondataavailable=e=>ch.push(e.data);
     mr.onstop=()=>{
       strm.getTracks().forEach(t=>t.stop());$('rec').classList.remove('rec');
