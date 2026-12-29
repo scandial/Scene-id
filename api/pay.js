@@ -1,6 +1,6 @@
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-    const token = (process.env.TG_TOKEN || process.env.BOT_TOKEN || '').trim();
+  const token = (process.env.TG_TOKEN || process.env.BOT_TOKEN || '').trim();
   if (!token) return res.status(500).json({ error: 'Bot token missing in Vercel' });
 
   const body = req.body || {};
@@ -19,11 +19,10 @@ export default async function handler(req, res) {
 
     const { plan } = body;
     const plans = {
-      pack30: { title: 'CheckFilm Pack (30 searches)', desc: '30 movie & clip checks', amount: 50 },
+      pack30: { title: 'CheckFilm Pack (30 searches)', desc: '30 movie, music & book checks', amount: 50 },
       pro30: { title: 'CheckFilm PRO (30 days)', desc: 'Unlimited checks for 30 days', amount: 150 },
       sub30: { title: 'PRO Monthly Subscription', desc: 'Unlimited checks (renews every 30 days)', amount: 120, sub: true },
-      gift_pack30: { title: 'Gift: +30 Checks', desc: 'Gift certificate for +30 checks', amount: 50 },
-      gift_pro30: { title: 'Gift: 30 Days PRO', desc: 'Gift certificate for 30 days PRO', amount: 150 }
+      donate50: { title: 'Support CheckFilm Author', desc: 'Thank you for supporting independent cultural projects!', amount: 50 }
     };
     const item = plans[plan] || plans.pack30;
     const inv = {
