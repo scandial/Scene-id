@@ -5,31 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>CheckFilm — Culture, Movie & Sound Finder</title>
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#e8ede6">
-  <meta name="color-scheme" content="light only">
+  <meta name="theme-color" content="#0f1c16">
+  <meta name="color-scheme" content="dark">
   <script id="tg"></script>
   <style>
-    body{margin:0;padding:20px 16px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#e8ede6;color:#1c241b;display:flex;flex-direction:column;align-items:center}
-    h1{margin:10px 0 6px;font-size:28px;cursor:pointer;user-select:none;color:#162015}
-    .sub{color:#526150;font-size:14px;text-align:center;margin-bottom:14px;max-width:320px}
-    .badge{background:#d5dfd2;padding:6px 16px;border-radius:20px;color:#2c4229;font-weight:600;margin-bottom:24px;font-size:13px;cursor:pointer}
-    .mic{width:150px;height:150px;border-radius:50%;border:none;background:linear-gradient(135deg,#2aabee,#1a78bd);color:#fff;font-size:18px;font-weight:bold;margin-bottom:24px;box-shadow:0 10px 26px rgba(26,120,189,.3)}
+    body{margin:0;padding:20px 16px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#0f1c16;color:#f0f5f2;display:flex;flex-direction:column;align-items:center}
+    h1{margin:10px 0 6px;font-size:28px;cursor:pointer;user-select:none;color:#ffffff}
+    .sub{color:#a8b8af;font-size:14px;text-align:center;margin-bottom:14px;max-width:320px}
+    .badge{background:#192b22;padding:6px 16px;border-radius:20px;color:#e6c253;font-weight:600;margin-bottom:24px;font-size:13px;cursor:pointer;border:1px solid #284235}
+    .mic{width:150px;height:150px;border-radius:50%;border:none;background:linear-gradient(135deg,#1d5fa3,#0c2b4d);color:#fff;font-size:18px;font-weight:bold;margin-bottom:24px;box-shadow:0 10px 28px rgba(13,60,115,.45)}
     .mic.rec{background:linear-gradient(135deg,#ff3b30,#c92a2a)}
     .row{display:flex;gap:8px;width:100%;max-width:390px;margin-bottom:14px}
-    input{flex:1;padding:12px;border-radius:12px;border:1px solid #b8c6b4;background:#f5f8f4;color:#1c241b;font-size:14px}
-    .btn{padding:12px 18px;border-radius:12px;border:none;background:#1e88c7;color:#fff;font-weight:bold;font-size:14px}
-    #proBox{display:none;flex-direction:column;gap:8px;width:100%;max-width:390px;background:#f5f8f4;padding:14px;border-radius:14px;border:1px solid #b8c6b4;margin-bottom:12px;box-sizing:border-box}
-    .proTitle{font-size:13px;font-weight:bold;color:#1c241b;text-align:center;margin-bottom:4px}
-    .pay{width:100%;padding:11px;border-radius:10px;border:1px solid #b8c6b4;background:#e8ede6;color:#1c241b;font-weight:bold;font-size:13px}
-    .subbtn{width:100%;padding:11px;border-radius:10px;border:1px solid #c99a00;background:#fbf3d5;color:#6e5000;font-weight:bold;font-size:13px}
-    .invite{width:100%;max-width:390px;padding:11px;border-radius:12px;border:1px solid #b8c6b4;background:rgba(255,255,255,.45);color:#2c4229;font-weight:600;font-size:13px;margin-bottom:8px}
-    .donate{width:100%;max-width:390px;padding:10px;border-radius:12px;border:1px solid #e0c36d;background:#fcf7e6;color:#6e5000;font-weight:600;font-size:13px;margin-bottom:10px}
-    #st{margin:8px 0;color:#465444;text-align:center;font-size:14px}
-    #resBox{width:100%;max-width:390px;background:#f5f8f4;padding:16px;border-radius:14px;display:none;box-sizing:border-box;border:1px solid #b8c6b4;margin-top:6px}
-    #res{white-space:pre-wrap;line-height:1.5;font-size:15px;margin-bottom:12px;color:#1c241b}
-    .share{width:100%;padding:11px;border-radius:10px;border:none;background:#d5dfd2;color:#1c241b;font-weight:bold;font-size:14px}
-    .foot{margin-top:20px;font-size:11px;color:#687865}
-    .foot a{color:#526150;text-decoration:none}
+    input{flex:1;padding:12px;border-radius:12px;border:1px solid #2a4035;background:#16261f;color:#f0f5f2;font-size:14px}
+    .btn{padding:12px 18px;border-radius:12px;border:none;background:#1e78bd;color:#fff;font-weight:bold;font-size:14px}
+    #proBox{display:none;flex-direction:column;gap:8px;width:100%;max-width:390px;background:#16261f;padding:14px;border-radius:14px;border:1px solid #2a4035;margin-bottom:12px;box-sizing:border-box}
+    .proTitle{font-size:13px;font-weight:bold;color:#f0f5f2;text-align:center;margin-bottom:4px}
+    .pay{width:100%;padding:11px;border-radius:10px;border:1px solid #2a4035;background:#1e3329;color:#f0f5f2;font-weight:bold;font-size:13px}
+    .subbtn{width:100%;padding:11px;border-radius:10px;border:1px solid #9e7b1b;background:#2e2610;color:#f5d576;font-weight:bold;font-size:13px}
+    .invite{width:100%;max-width:390px;padding:11px;border-radius:12px;border:1px solid #2a4035;background:#182921;color:#d6e3dc;font-weight:600;font-size:13px;margin-bottom:8px}
+    .donate{width:100%;max-width:390px;padding:10px;border-radius:12px;border:1px solid #6b5518;background:#241e0d;color:#f5d576;font-weight:600;font-size:13px;margin-bottom:10px}
+    #st{margin:8px 0;color:#9eb0a6;text-align:center;font-size:14px}
+    #resBox{width:100%;max-width:390px;background:#16261f;padding:16px;border-radius:14px;display:none;box-sizing:border-box;border:1px solid #2a4035;margin-top:6px}
+    #res{white-space:pre-wrap;line-height:1.5;font-size:15px;margin-bottom:12px;color:#f0f5f2}
+    .share{width:100%;padding:11px;border-radius:10px;border:none;background:#233b30;color:#f0f5f2;font-weight:bold;font-size:14px}
+    .foot{margin-top:20px;font-size:11px;color:#6c8075}
+    .foot a{color:#8fa398;text-decoration:none}
   </style>
 </head>
 <body>
@@ -49,6 +49,6 @@
   <div id="st"></div>
   <div id="resBox"><div id="res"></div><button id="shr" class="share"></button></div>
   <div class="foot"><a href="/privacy.html">Privacy Policy</a></div>
-  <script src="/app.js?v=10"></script>
+  <script src="/app.js?v=11"></script>
 </body>
 </html>
