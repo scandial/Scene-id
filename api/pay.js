@@ -1,6 +1,6 @@
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  const token = (process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || process.env.TG_BOT_TOKEN || '').trim();
+    const token = (process.env.TG_TOKEN || process.env.BOT_TOKEN || '').trim();
   if (!token) return res.status(500).json({ error: 'Bot token missing in Vercel' });
 
   const body = req.body || {};
