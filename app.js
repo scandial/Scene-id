@@ -35,6 +35,7 @@ const T={
   daysWord:ru?' дн.':' days',
   noLeft:ru?'✨ Пробный период завершён — выберите удобный тариф ниже:':'✨ Free trial ended — choose a plan below:',
   search:ru?'🧠 Анализирую...':'🧠 Analyzing...',
+  loadImg:ru?'📸 Обрабатываю кадр...':'📸 Processing frame...',
   done:ru?'✅ Найдено!':'✅ Done!',
   listen:ru?'🎙 Слушаю (8 сек)...':'🎙 Listening (8s)...'
 };
@@ -115,25 +116,29 @@ async function ask(body){
 $('go').onclick=()=>{const v=$('url').value.trim();if(v)ask({mode:'text',queryText:v});};
 $('url').onkeydown=e=>{if(e.key==='Enter')$('go').click();};
 
-$('cam').onclick=()=>$('file').click();
+$('cam').onclick=()=>{$('file').value='';$('file').click();};
 $('file').onchange=e=>{
   const f=e.target.files&&e.target.files[0];
   if(!f)return;
-  const img=new Image();
-  const url=URL.createObjectURL(f);
-  img.onload=()=>{
-    URL.revokeObjectURL(url);
-    const max=900;
-    let w=img.width,h=img.height;
-    if(w>max||h>max){if(w>h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;}}
-    const cv=document.createElement('canvas');
-    cv.width=w;cv.height=h;
-    cv.getContext('2d').drawImage(img,0,0,w,h);
-    const b64=cv.toDataURL('image/jpeg',0.82).split(',')[1];
-    $('file').value='';
-    ask({mode:'image',base64Image:b64,mimeType:'image/jpeg'});
+  $('st').textContent=T.loadImg;
+  const rd=new FileReader();
+  rd.onerror=()=>{$('st').textContent='❌ Photo read error';};
+  rd.onload=()=>{
+    const img=new Image();
+    img.onerror=()=>{$('st').textContent='❌ Invalid image';};
+    img.onload=()=>{
+      const max=850;
+      let w=img.width,h=img.height;
+      if(w>max||h>max){if(w>h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;}}
+      const cv=document.createElement('canvas');
+      cv.width=w;cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      const b64=cv.toDataURL('image/jpeg',0.8).split(',')[1];
+      ask({mode:'image',base64Image:b64,mimeType:'image/jpeg'});
+    };
+    img.src=String(rd.result);
   };
-  img.src=url;
+  rd.readAsDataURL(f);
 };
 
 $('rec').onclick=async()=>{
@@ -175,7 +180,11 @@ $('shr').onclick=()=>{
 if($('spk')){
   $('spk').onclick=()=>{
     if($('spk').textContent===T.stopSpk){stopVoice();return;}
-    const clean=$('res').textContent.replace(/[^\p{L}\p{N}\s.,!?()-]/gu,' ').replace(/\s+/g,' ').trim();
+    const clean=$('res').textContent
+      .replace(/^\s*\d+[\).\]]\s*/gm,'')
+      .replace(/[^\p{L}\p{N}\s.,!?()-]/gu,' ')
+      .replace(/\s+/g,' ')
+      .trim();
     if(!clean)return;
     stopVoice();
     ttsStop=false;
