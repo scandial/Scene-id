@@ -14,15 +14,16 @@ export default async function handler(req, res) {
       : '🔇 Could not hear clearly (Android blocks mic capture from the same phone; play on TV/speaker or tap "Listen 15s").';
 
     let parts = [];
+    let useSearch = false;
+
     if (mode === 'youtube' && videoUrl) {
       const raw = (String(videoUrl).match(/https?:\/\/[^\s]+/) || [videoUrl])[0];
       const ytId = raw.match(/(?:youtu\.be\/|v=|\/shorts\/)([a-zA-Z0-9_-]{11})/);
       const ytHost = ['www', 'youtube', 'com'].join('.');
       const cleanUrl = ytId ? 'https://' + ytHost + '/watch?v=' + ytId[1] : raw;
-      const ytPrompt = `Identify the exact original book, story, poem, movie, series, opera, theatre play, or song.
-1. Listen to the spoken words, character names, author names, and recited lines.
-2. Use Google Search to verify the exact character names or quotes so you never confuse stories or guess from generic illustrations! Ignore fake upload titles.
-3. Reply concisely in ${targetLang} with:
+      const ytPrompt = `Identify the exact original book, story, poem, movie, series, opera, theatre play, or song in this video.
+1. Read on-screen title cards/credits and listen carefully to the spoken words, character names, author names, and recited lines.
+2. Ignore fake clickbait upload titles and reply concisely in ${targetLang} with:
 1) Exact Original Title & Year
 2) Author / Poet / Director / Artist
 3) Brief context. Do not use ** markdown.`;
@@ -31,6 +32,7 @@ export default async function handler(req, res) {
         { file_data: { file_uri: cleanUrl }, video_metadata: { start_offset: '0s', end_offset: '180s' } }
       ];
     } else if (mode === 'audio' && base64Audio) {
+      useSearch = true;
       const audioPrompt = `Listen carefully to this audio recording of speech, poetry, audiobook, TV, or music.
 1. Transcribe the exact spoken words, verses, or character names you hear.
 2. Use Google Search to look up the exact transcribed quote/lines in books, poems, plays, movies, operas, or song lyrics to verify the true original source!
@@ -53,14 +55,16 @@ export default async function handler(req, res) {
 
     for (const m of models) {
       const url = 'https://' + host + '/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key);
+      const payload = {
+        contents: [{ parts }],
+        generationConfig: { maxOutputTokens: 400, temperature: 0.0 }
+      };
+      if (useSearch) payload.tools = [{ googleSearch: {} }];
+
       const r = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          tools: [{ googleSearch: {} }],
-          generationConfig: { maxOutputTokens: 400, temperature: 0.0 }
-        })
+        body: JSON.stringify(payload)
       });
       const d = await r.json();
       if (r.ok) {
