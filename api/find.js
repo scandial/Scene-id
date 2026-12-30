@@ -10,31 +10,36 @@ export default async function handler(req, res) {
     const ru = lang === 'ru';
     const targetLang = ru ? 'Russian' : 'English';
     const noAudioMsg = ru
-      ? '🔇 Не удалось точно расслышать за 8 сек (слишком тихо или только заставка). Нажмите кнопку «Слушать 15 сек» и поднесите телефон ближе к звуку.'
-      : '🔇 Could not identify clearly in 8s (too quiet or intro). Tap "Listen 15s" and move closer to the speaker.';
+      ? '🔇 Не удалось расслышать (если видео играет на этом же телефоне — Android блокирует звук для микрофона; включите звук на телевизоре/колонке или нажмите «Слушать 15 сек»).'
+      : '🔇 Could not hear clearly (Android blocks mic capture from the same phone; play on TV/speaker or tap "Listen 15s").';
 
     let parts = [];
+    let model = 'gemini-3.5-flash-lite';
+
     if (mode === 'youtube' && videoUrl) {
       const raw = (String(videoUrl).match(/https?:\/\/[^\s]+/) || [videoUrl])[0];
       const ytId = raw.match(/(?:youtu\.be\/|v=|\/shorts\/)([a-zA-Z0-9_-]{11})/);
       const ytHost = ['www', 'youtube', 'com'].join('.');
       const cleanUrl = ytId ? 'https://' + ytHost + '/watch?v=' + ytId[1] : raw;
-      const ytPrompt = `Identify the exact original movie, series, opera, theatre play, song, or audiobook. Pay close attention to opening credits, on-screen text, studio logos, spoken character names, cast faces, and dialogue (ignore fake upload titles). Reply concisely in ${targetLang} with:
-1) Original Title & Year
-2) Director / Author / Artist & Main Cast
-3) Brief context of the opening/scene. Do not use ** markdown.`;
+      const ytPrompt = `Identify the exact original book, story, poem, movie, series, opera, theatre play, or song.
+CRITICAL: Rely FIRST on the spoken words, character names, author names, and recited lines — DO NOT guess from generic background illustrations! (For example, if you hear Arkady Pavlych Penochkin, it is Turgenev's "Burmistr", NOT Pushkin!). Ignore fake upload titles. Reply concisely in ${targetLang} with:
+1) Exact Original Title & Year
+2) Author / Director / Artist
+3) Brief context. Do not use ** markdown.`;
       parts = [
         { text: ytPrompt },
         { file_data: { file_uri: cleanUrl }, video_metadata: { start_offset: '0s', end_offset: '180s' } }
       ];
     } else if (mode === 'audio' && base64Audio) {
-      const audioPrompt = `Listen carefully to this audio clip from a TV, speaker, or audiobook.
-1. Carefully transcribe the exact spoken words, character names, or lyrics you hear.
-2. If the audio is muffled, noisy, only an intro/silence, or you cannot clearly hear distinct words or melody, output ONLY: "${noAudioMsg}"
-3. STRICTLY FORBIDDEN to guess or invent a random famous book/movie if you are not 100% certain of the exact match from the heard words! Only when 100% certain, reply concisely in ${targetLang} with:
+      model = 'gemini-3.5-flash';
+      const audioPrompt = `Listen very carefully to this audio recording of speech, poetry, audiobook, TV, or music.
+1. Transcribe the exact spoken words, verses, or character names you hear.
+2. Identify the exact poem, book, story, movie, play, opera, or song strictly by the heard words/melody.
+3. ONLY if the recording is completely silent or unintelligible noise, output: "${noAudioMsg}"
+4. Reply concisely in ${targetLang} with:
 1) Exact Title & Year
-2) Author / Director / Artist
-3) Brief context based on the heard quote. Do not use ** markdown.`;
+2) Author / Poet / Director / Artist
+3) Brief context or recognized lines. Do not use ** markdown.`;
       parts = [
         { text: audioPrompt },
         { inline_data: { mime_type: mimeType || 'audio/webm', data: base64Audio } }
@@ -44,7 +49,7 @@ export default async function handler(req, res) {
     }
 
     const host = ['generativelanguage', 'googleapis', 'com'].join('.');
-    const url = 'https://' + host + '/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
+    const url = 'https://' + host + '/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key);
 
     const r = await fetch(url, {
       method: 'POST',
