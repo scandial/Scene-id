@@ -14,6 +14,7 @@ export default async function handler(req, res) {
       : '🔇 No audio heard (Android blocks mic from the same phone; play on TV/speaker or tap "Listen 15s").';
 
     let parts = [];
+    let useSearch = false;
 
     if (mode === 'youtube' && videoUrl) {
       const raw = (String(videoUrl).match(/https?:\/\/[^\s]+/) || [videoUrl])[0];
@@ -41,12 +42,14 @@ export default async function handler(req, res) {
         ? [{ text: ytPrompt }]
         : [{ text: ytPrompt }, { file_data: { file_uri: cleanUrl }, video_metadata: { start_offset: '10s', end_offset: '70s' } }];
     } else if (mode === 'audio' && base64Audio) {
-      const audioPrompt = `Listen carefully to this audio recording of speech, poetry, audiobook, TV, or music.
+      useSearch = true;
+      const audioPrompt = `Listen carefully to this audio recording of a song, radio, speech, poetry, audiobook, or TV.
 1. Check if there is real audible speech or singing. If silent, muffled, or blocked by Android, output ONLY: "${noAudioMsg}"
-2. Transcribe the exact spoken words, verses, or lyrics you hear.
-3. NEVER guess! Only when certain of the exact work from the heard words/melody, reply concisely in ${targetLang} with:
+2. Transcribe the exact lyrics, spoken words, verses, or character names you hear.
+3. ALWAYS use Google Search to look up the exact transcribed lyrics or quote so you find the true artist/author (including brand new 2025-2026 releases) and NEVER guess an old singer!
+4. Reply concisely in ${targetLang} with:
 1) Exact Title & Year
-2) Author / Poet / Artist / Director
+2) Artist / Author / Poet / Director
 3) Brief context or recognized lines. Do not use ** markdown.`;
 
       parts = [
@@ -63,17 +66,20 @@ export default async function handler(req, res) {
 
     for (const m of models) {
       const url = 'https://' + host + '/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key);
+      const payload = {
+        contents: [{ parts }],
+        generationConfig: {
+          maxOutputTokens: 400,
+          temperature: 0.0,
+          thinkingConfig: { thinkingLevel: 'low' }
+        }
+      };
+      if (useSearch) payload.tools = [{ googleSearch: {} }];
+
       const r = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: {
-            maxOutputTokens: 400,
-            temperature: 0.0,
-            thinkingConfig: { thinkingLevel: 'low' }
-          }
-        })
+        body: JSON.stringify(payload)
       });
       const d = await r.json();
       if (r.ok) {
