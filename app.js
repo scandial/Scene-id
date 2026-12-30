@@ -3,6 +3,8 @@ const ru=(navigator.language||'en').toLowerCase().startsWith('ru');
 let proUntil=Number(localStorage.getItem('cf_pro_until')||0);
 let credits=Number(localStorage.getItem('cf_credits')||0);
 let tap=0;
+let ttsAudio=null;
+let ttsStop=false;
 
 const minTrial=Date.now()+21*86400000;
 if(!localStorage.getItem('cf_trial_end')||Number(localStorage.getItem('cf_trial_end'))<minTrial){
@@ -24,6 +26,7 @@ const T={
   don:ru?'💛 Поддержать проект и автора (50⭐)':'💛 Support the Project & Author (50⭐)',
   shr:ru?'📤 Поделиться':'📤 Share',
   spk:ru?'🔊 Озвучить':'🔊 Listen',
+  stopSpk:ru?'⏹ Стоп':'⏹ Stop',
   shareMsg:ru?'Нашёл удобный поиск фильмов, книг, спектаклей и песен по описанию сцены или цитате! Попробуй: ':'Found an awesome app that identifies movies, books, plays and songs by scene description or quote! Try it: ',
   invDone:ru?'✨ Подарили вам ещё +3 дня бесплатного доступа!':'✨ Added +3 extra free days to your account!',
   ready:ru?'Нажмите кнопку и опишите сцену голосом или введите запрос ниже':'Tap the button to describe by voice or type below',
@@ -39,6 +42,13 @@ $('sub').textContent=T.sub;$('rec').textContent=T.rec;$('url').placeholder=T.url
 $('proTitle').textContent=T.proTitle;$('p1').textContent=T.p1;$('p2').textContent=T.p2;$('p3').textContent=T.p3;
 $('inv').textContent=T.inv;$('don').textContent=T.don;$('shr').textContent=T.shr;$('st').textContent=T.ready;
 if($('spk'))$('spk').textContent=T.spk;
+
+function stopVoice(){
+  ttsStop=true;
+  if(ttsAudio){ttsAudio.pause();ttsAudio=null;}
+  if('speechSynthesis' in window)window.speechSynthesis.cancel();
+  if($('spk'))$('spk').textContent=T.spk;
+}
 
 function isAdmin(){return localStorage.getItem('cf_admin')==='1';}
 function updateBadge(){
@@ -88,6 +98,7 @@ $('p1').onclick=()=>pay('pack30');$('p2').onclick=()=>pay('pro30');$('p3').oncli
 
 async function ask(body){
   if(!canSearch())return;
+  stopVoice();
   $('st').textContent=T.search;$('resBox').style.display='none';
   try{
     const r=await fetch('/api/find',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,lang:ru?'ru':'en'})});
@@ -104,6 +115,7 @@ $('go').onclick=()=>{const v=$('url').value.trim();if(v)ask({mode:'text',queryTe
 $('url').onkeydown=e=>{if(e.key==='Enter')$('go').click();};
 
 $('rec').onclick=async()=>{
+  stopVoice();
   try{
     const strm=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
     let mr;
@@ -140,11 +152,30 @@ $('shr').onclick=()=>{
 
 if($('spk')){
   $('spk').onclick=()=>{
-    if(!('speechSynthesis' in window))return;
-    window.speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance($('res').textContent);
-    u.lang=ru?'ru-RU':'en-US';
-    u.rate=0.95;
-    window.speechSynthesis.speak(u);
+    if($('spk').textContent===T.stopSpk){stopVoice();return;}
+    const clean=$('res').textContent.replace(/[^\p{L}\p{N}\s.,!?()-]/gu,' ').replace(/\s+/g,' ').trim();
+    if(!clean)return;
+    stopVoice();
+    ttsStop=false;
+    $('spk').textContent=T.stopSpk;
+    const chunks=clean.match(/[^.!?]+[.!?]*/g)||[clean];
+    const parts=[];
+    let cur='';
+    for(const c of chunks){
+      if((cur+c).length>180){if(cur)parts.push(cur.trim());cur=c;}
+      else{cur+=c;}
+    }
+    if(cur)parts.push(cur.trim());
+    const tl=ru?'ru':'en';
+    let idx=0;
+    const next=()=>{
+      if(ttsStop||idx>=parts.length){stopVoice();return;}
+      const q=parts[idx++];
+      ttsAudio=new Audio('/api/tts?tl='+tl+'&q='+encodeURIComponent(q));
+      ttsAudio.onended=next;
+      ttsAudio.onerror=()=>stopVoice();
+      ttsAudio.play().catch(()=>stopVoice());
+    };
+    next();
   };
 }
