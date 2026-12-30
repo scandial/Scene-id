@@ -6,15 +6,14 @@ export default async function handler(req, res) {
   if (!key) return res.status(500).json({ error: 'GEMINI_API_KEY missing' });
 
   const host = ['generativelanguage', 'googleapis', 'com'].join('.');
-  const callModel = async (m, contents, useSearch = false) => {
+  const callModel = async (m, contents) => {
     const url = 'https://' + host + '/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key);
     const payload = {
       contents,
       generationConfig: { maxOutputTokens: 400, temperature: 0.0, thinkingConfig: { thinkingLevel: 'low' } }
     };
-    if (useSearch) payload.tools = [{ googleSearch: {} }];
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    return { ok: r.ok, status: r.status, data: await r.json() };
+    return { ok: r.ok, data: await r.json() };
   };
 
   try {
@@ -52,7 +51,7 @@ export default async function handler(req, res) {
         : [{ text: ytPrompt }, { file_data: { file_uri: cleanUrl }, video_metadata: { start_offset: '10s', end_offset: '70s' } }];
 
       for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
-        const resM = await callModel(m, [{ parts }], Boolean(meta));
+        const resM = await callModel(m, [{ parts }]);
         if (resM.ok) return res.status(200).json({ text: resM.data.candidates?.[0]?.content?.parts?.[0]?.text || noAudioMsg });
       }
       return res.status(503).json({ error: 'Service temporarily busy, try again' });
@@ -66,7 +65,7 @@ export default async function handler(req, res) {
 
       let transcript = '';
       for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
-        const tr = await callModel(m, [{ parts: audioParts }], false);
+        const tr = await callModel(m, [{ parts: audioParts }]);
         if (tr.ok) {
           transcript = (tr.data.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
           break;
@@ -76,18 +75,17 @@ export default async function handler(req, res) {
       if (!transcript || transcript === 'SILENT') return res.status(200).json({ text: noAudioMsg });
 
       const verifyPrompt = `Heard quote/lyrics: "${transcript}"
-Use Google Search to find the exact song, book, story, poem, movie, opera, or play matching these exact words (including 2025-2026 releases).
+Identify the exact song, book, story, poem, movie, opera, or play matching these exact words. Do NOT invent a wrong famous singer or book if unsure.
 Reply concisely in ${targetLang} with:
 1) Exact Title & Year
 2) Artist / Author / Poet / Director
-3) Brief context or recognized lines. Do not use ** markdown.`;
+3) Heard lines: "${transcript}". Do not use ** markdown.`;
 
-      const searchRes = await callModel('gemini-3.5-flash', [{ parts: [{ text: verifyPrompt }] }], true);
-      if (searchRes.ok) {
-        return res.status(200).json({ text: searchRes.data.candidates?.[0]?.content?.parts?.[0]?.text || noAudioMsg });
+      for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
+        const resA = await callModel(m, [{ parts: [{ text: verifyPrompt }] }]);
+        if (resA.ok) return res.status(200).json({ text: resA.data.candidates?.[0]?.content?.parts?.[0]?.text || noAudioMsg });
       }
-      const fallbackRes = await callModel('gemini-3.5-flash-lite', [{ parts: [{ text: verifyPrompt }] }], false);
-      return res.status(200).json({ text: fallbackRes.data.candidates?.[0]?.content?.parts?.[0]?.text || noAudioMsg });
+      return res.status(503).json({ error: 'Service temporarily busy, try again' });
     }
 
     return res.status(400).json({ error: 'Invalid request data' });
