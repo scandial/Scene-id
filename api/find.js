@@ -14,7 +14,7 @@ export default async function handler(req, res) {
       : '🔇 Could not hear clearly (Android blocks mic capture from the same phone; play on TV/speaker or tap "Listen 15s").';
 
     let parts = [];
-    let model = 'gemini-3.5-flash-lite';
+    let model = 'gemini-3.5-flash';
 
     if (mode === 'youtube' && videoUrl) {
       const raw = (String(videoUrl).match(/https?:\/\/[^\s]+/) || [videoUrl])[0];
