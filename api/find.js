@@ -10,79 +10,69 @@ export default async function handler(req, res) {
     const url = 'https://' + host + '/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key);
     const payload = {
       contents,
-      generationConfig: { maxOutputTokens: 400, temperature: 0.0, thinkingConfig: { thinkingLevel: 'low' } }
+      generationConfig: { maxOutputTokens: 450, temperature: 0.1, thinkingConfig: { thinkingLevel: 'low' } }
     };
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     return { ok: r.ok, data: await r.json() };
   };
 
   try {
-    const { mode, videoUrl, base64Audio, mimeType, lang } = req.body || {};
+    const { mode, videoUrl, queryText, base64Audio, mimeType, lang } = req.body || {};
     const ru = lang === 'ru';
     const targetLang = ru ? 'Russian' : 'English';
     const noAudioMsg = ru
-      ? '🔇 Звук не услышан (если звук играет на этом же телефоне — Android блокирует микрофон; включите на ТВ/колонке или нажмите «Слушать 15 сек»).'
-      : '🔇 No audio heard (Android blocks mic from the same phone; play on TV/speaker or tap "Listen 15s").';
+      ? '🔇 Не удалось расслышать (если звук играет на этом же телефоне — Android блокирует микрофон; скажите описание голосом или включите звук на телевизоре/колонке).'
+      : '🔇 Could not hear clearly (Android blocks mic from the same phone; describe by voice or play on TV/speaker).';
 
-    if (mode === 'youtube' && videoUrl) {
-      const raw = (String(videoUrl).match(/https?:\/\/[^\s]+/) || [videoUrl])[0];
-      const ytId = raw.match(/(?:youtu\.be\/|v=|\/shorts\/)([a-zA-Z0-9_-]{11})/);
-      const ytHost = ['www', 'youtube', 'com'].join('.');
-      const cleanUrl = ytId ? 'https://' + ytHost + '/watch?v=' + ytId[1] : raw;
+    const inputStr = String(queryText || videoUrl || '').trim();
+    const isUrl = /^https?:\/\//i.test(inputStr);
 
+    if ((mode === 'text' || mode === 'youtube') && inputStr) {
       let meta = '';
-      try {
-        const oe = await fetch('https://' + ytHost + '/oembed?url=' + encodeURIComponent(cleanUrl) + '&format=json');
-        if (oe.ok) {
-          const od = await oe.json();
-          meta = `YouTube Title: "${od.title}", Channel: "${od.author_name}".\n`;
-        }
-      } catch (e) {}
+      if (isUrl) {
+        const raw = (inputStr.match(/https?:\/\/[^\s]+/) || [inputStr])[0];
+        const ytId = raw.match(/(?:youtu\.be\/|v=|\/shorts\/)([a-zA-Z0-9_-]{11})/);
+        const ytHost = ['www', 'youtube', 'com'].join('.');
+        const cleanUrl = ytId ? 'https://' + ytHost + '/watch?v=' + ytId[1] : raw;
+        try {
+          const oe = await fetch('https://' + ytHost + '/oembed?url=' + encodeURIComponent(cleanUrl) + '&format=json');
+          if (oe.ok) {
+            const od = await oe.json();
+            meta = `YouTube Title: "${od.title}", Channel: "${od.author_name}".\n`;
+          }
+        } catch (e) {}
+      }
 
-      const ytPrompt = `${meta}Identify the exact original book, story, poem, movie, series, opera, theatre play, or song.
-1. Use the title/channel above AND the video content to verify the true original work (ignore fake clickbait titles).
-2. Reply concisely in ${targetLang} with:
-1) Exact Original Title & Year
-2) Author / Poet / Director / Artist
-3) Brief context. Do not use ** markdown.`;
-
-      const parts = meta
-        ? [{ text: ytPrompt }]
-        : [{ text: ytPrompt }, { file_data: { file_uri: cleanUrl }, video_metadata: { start_offset: '10s', end_offset: '70s' } }];
+      const prompt = `${meta}User query: "${inputStr}"
+Identify the exact movie, series, book, story, poem, opera, theatre play, or song described by the user (by plot, scene, quote, lyrics, characters, or link).
+Reply concisely in ${targetLang} with:
+1) Exact Title & Year
+2) Author / Director / Artist & Key Cast
+3) Plot summary / exact match explanation. Do not use ** markdown.`;
 
       for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
-        const resM = await callModel(m, [{ parts }]);
+        const resM = await callModel(m, [{ parts: [{ text: prompt }] }]);
         if (resM.ok) return res.status(200).json({ text: resM.data.candidates?.[0]?.content?.parts?.[0]?.text || noAudioMsg });
       }
       return res.status(503).json({ error: 'Service temporarily busy, try again' });
     }
 
     if (mode === 'audio' && base64Audio) {
-      const audioParts = [
-        { text: 'Transcribe verbatim the exact spoken words, lyrics, verses, or character names heard in this audio. If silent or unintelligible, reply ONLY: SILENT' },
+      const audioPrompt = `Listen carefully to this audio (either the user's voice describing a scene/quote/lyrics, or external TV/speaker dialogue/song).
+1. If silent, muffled, or blocked by Android, output ONLY: "${noAudioMsg}"
+2. Identify the exact movie, series, book, story, poem, opera, theatre play, or song that matches what was spoken, sung, or described. Never invent a random work if unsure.
+3. Reply concisely in ${targetLang} with:
+1) Exact Title & Year
+2) Author / Director / Artist & Key Cast
+3) Explanation matching their description, quote, or heard lines. Do not use ** markdown.`;
+
+      const parts = [
+        { text: audioPrompt },
         { inline_data: { mime_type: mimeType || 'audio/webm', data: base64Audio } }
       ];
 
-      let transcript = '';
       for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
-        const tr = await callModel(m, [{ parts: audioParts }]);
-        if (tr.ok) {
-          transcript = (tr.data.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
-          break;
-        }
-      }
-
-      if (!transcript || transcript === 'SILENT') return res.status(200).json({ text: noAudioMsg });
-
-      const verifyPrompt = `Heard quote/lyrics: "${transcript}"
-Identify the exact song, book, story, poem, movie, opera, or play matching these exact words. Do NOT invent a wrong famous singer or book if unsure.
-Reply concisely in ${targetLang} with:
-1) Exact Title & Year
-2) Artist / Author / Poet / Director
-3) Heard lines: "${transcript}". Do not use ** markdown.`;
-
-      for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
-        const resA = await callModel(m, [{ parts: [{ text: verifyPrompt }] }]);
+        const resA = await callModel(m, [{ parts }]);
         if (resA.ok) return res.status(200).json({ text: resA.data.candidates?.[0]?.content?.parts?.[0]?.text || noAudioMsg });
       }
       return res.status(503).json({ error: 'Service temporarily busy, try again' });
