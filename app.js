@@ -14,8 +14,9 @@ const trialEnd=Number(localStorage.getItem('cf_trial_end'));
 if(trialEnd>proUntil)proUntil=trialEnd;
 
 const T={
-  sub:ru?'Опишите сцену, цитату или строчку голосом или текстом — найду фильм, книгу, спектакль или песню':'Describe a scene, quote or lyrics by voice or text — find any movie, book, play or song',
+  sub:ru?'Определите фильм, книгу, спектакль или песню по кадру, голосу или тексту':'Identify any movie, book, play or song by frame, voice or text',
   rec:ru?'Голос / Звук':'Voice / Sound',
+  cam:ru?'📷 По кадру / скриншоту':'📷 By Frame / Screenshot',
   url:ru?'Сцена, цитата, строчка или ссылка...':'Scene, quote, lyrics or link...',
   go:ru?'Найти':'Find',
   proTitle:ru?'💎 Выберите удобный тариф PRO:':'💎 Choose your PRO plan:',
@@ -27,18 +28,18 @@ const T={
   shr:ru?'📤 Поделиться':'📤 Share',
   spk:ru?'🔊 Озвучить':'🔊 Listen',
   stopSpk:ru?'⏹ Стоп':'⏹ Stop',
-  shareMsg:ru?'Нашёл удобный поиск фильмов, книг, спектаклей и песен по описанию сцены или цитате! Попробуй: ':'Found an awesome app that identifies movies, books, plays and songs by scene description or quote! Try it: ',
+  shareMsg:ru?'Нашёл крутое приложение — определяет фильм по кадру с экрана, голосу или описанию сцены! Попробуй: ':'Found an awesome app that identifies any movie by screen frame, voice or scene description! Try it: ',
   invDone:ru?'✨ Подарили вам ещё +3 дня бесплатного доступа!':'✨ Added +3 extra free days to your account!',
-  ready:ru?'Нажмите кнопку и опишите сцену голосом или введите запрос ниже':'Tap the button to describe by voice or type below',
+  ready:ru?'Сделайте фото кадра, опишите голосом или введите запрос':'Snap a frame, describe by voice, or type below',
   daysLeft:ru?'✨ Бесплатный доступ: ':'✨ Free access: ',
   daysWord:ru?' дн.':' days',
   noLeft:ru?'✨ Пробный период завершён — выберите удобный тариф ниже:':'✨ Free trial ended — choose a plan below:',
-  search:ru?'🧠 Ищу...':'🧠 Searching...',
+  search:ru?'🧠 Анализирую...':'🧠 Analyzing...',
   done:ru?'✅ Найдено!':'✅ Done!',
   listen:ru?'🎙 Слушаю (8 сек)...':'🎙 Listening (8s)...'
 };
 
-$('sub').textContent=T.sub;$('rec').textContent=T.rec;$('url').placeholder=T.url;$('go').textContent=T.go;
+$('sub').textContent=T.sub;$('rec').textContent=T.rec;$('cam').textContent=T.cam;$('url').placeholder=T.url;$('go').textContent=T.go;
 $('proTitle').textContent=T.proTitle;$('p1').textContent=T.p1;$('p2').textContent=T.p2;$('p3').textContent=T.p3;
 $('inv').textContent=T.inv;$('don').textContent=T.don;$('shr').textContent=T.shr;$('st').textContent=T.ready;
 if($('spk'))$('spk').textContent=T.spk;
@@ -114,6 +115,27 @@ async function ask(body){
 $('go').onclick=()=>{const v=$('url').value.trim();if(v)ask({mode:'text',queryText:v});};
 $('url').onkeydown=e=>{if(e.key==='Enter')$('go').click();};
 
+$('cam').onclick=()=>$('file').click();
+$('file').onchange=e=>{
+  const f=e.target.files&&e.target.files[0];
+  if(!f)return;
+  const img=new Image();
+  const url=URL.createObjectURL(f);
+  img.onload=()=>{
+    URL.revokeObjectURL(url);
+    const max=900;
+    let w=img.width,h=img.height;
+    if(w>max||h>max){if(w>h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;}}
+    const cv=document.createElement('canvas');
+    cv.width=w;cv.height=h;
+    cv.getContext('2d').drawImage(img,0,0,w,h);
+    const b64=cv.toDataURL('image/jpeg',0.82).split(',')[1];
+    $('file').value='';
+    ask({mode:'image',base64Image:b64,mimeType:'image/jpeg'});
+  };
+  img.src=url;
+};
+
 $('rec').onclick=async()=>{
   stopVoice();
   try{
@@ -166,7 +188,7 @@ if($('spk')){
       else{cur+=c;}
     }
     if(cur)parts.push(cur.trim());
-    const tl=ru?'ru':'en';
+    const tl=/[\u4e00-\u9fa5]/.test(clean)?'zh-CN':(/[а-яё]/i.test(clean)?'ru':(navigator.language||'en').split('-')[0]);
     let idx=0;
     const next=()=>{
       if(ttsStop||idx>=parts.length){stopVoice();return;}
