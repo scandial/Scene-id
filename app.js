@@ -3,20 +3,18 @@ const ru=(navigator.language||'en').toLowerCase().startsWith('ru');
 let proUntil=Number(localStorage.getItem('cf_pro_until')||0);
 let credits=Number(localStorage.getItem('cf_credits')||0);
 let tap=0;
-let longListen=false;
 
 const minTrial=Date.now()+21*86400000;
-if(!localStorage.getItem('cf_trial_end')){
+if(!localStorage.getItem('cf_trial_end')||Number(localStorage.getItem('cf_trial_end'))<minTrial){
   localStorage.setItem('cf_trial_end',String(minTrial));
 }
 const trialEnd=Number(localStorage.getItem('cf_trial_end'));
 if(trialEnd>proUntil)proUntil=trialEnd;
 
 const T={
-  sub:ru?'Распознай фильм, оперу, музыку или книгу по звуку или ссылке':'Identify any movie, opera, song or book by sound or link',
-  rec:ru?'Слушать звук':'Tap to Listen',
-  recLong:ru?'Слушать 15 сек':'Listen 15s',
-  url:ru?'Вставьте ссылку YouTube...':'Paste YouTube link...',
+  sub:ru?'Опишите сцену, цитату или строчку голосом или текстом — найду фильм, книгу, спектакль или песню':'Describe a scene, quote or lyrics by voice or text — find any movie, book, play or song',
+  rec:ru?'Голос / Звук':'Voice / Sound',
+  url:ru?'Сцена, цитата, строчка или ссылка...':'Scene, quote, lyrics or link...',
   go:ru?'Найти':'Find',
   proTitle:ru?'💎 Выберите удобный тариф PRO:':'💎 Choose your PRO plan:',
   p1:ru?'⭐ +30 проверок навсегда (50⭐)':'⭐ +30 Checks Forever (50⭐)',
@@ -24,22 +22,23 @@ const T={
   p3:ru?'💫 Подписка PRO: 120⭐/мес (выгоднее на 20%)':'💫 PRO Monthly: 120⭐/mo (Save 20%)',
   inv:ru?'🤝 Поделиться с другом (+3 дня бесплатно)':'🤝 Share with a friend (+3 days free)',
   don:ru?'💛 Поддержать проект и автора (50⭐)':'💛 Support the Project & Author (50⭐)',
-  shr:ru?'📤 Поделиться результатом':'📤 Share result',
-  shareMsg:ru?'Нашёл крутой сервис — определяет любой фильм, музыку или книгу по звуку за секунды! Попробуй: ':'Found an awesome app that identifies any movie, song or book by sound in seconds! Try it: ',
+  shr:ru?'📤 Поделиться':'📤 Share',
+  spk:ru?'🔊 Озвучить':'🔊 Listen',
+  shareMsg:ru?'Нашёл удобный поиск фильмов, книг, спектаклей и песен по описанию сцены или цитате! Попробуй: ':'Found an awesome app that identifies movies, books, plays and songs by scene description or quote! Try it: ',
   invDone:ru?'✨ Подарили вам ещё +3 дня бесплатного доступа!':'✨ Added +3 extra free days to your account!',
-  ready:ru?'Нажмите кнопку, чтобы определить звук':'Tap the button to identify sound',
+  ready:ru?'Нажмите кнопку и опишите сцену голосом или введите запрос ниже':'Tap the button to describe by voice or type below',
   daysLeft:ru?'✨ Бесплатный доступ: ':'✨ Free access: ',
   daysWord:ru?' дн.':' days',
   noLeft:ru?'✨ Пробный период завершён — выберите удобный тариф ниже:':'✨ Free trial ended — choose a plan below:',
-  search:ru?'🧠 Анализирую...':'🧠 Analyzing...',
+  search:ru?'🧠 Ищу...':'🧠 Searching...',
   done:ru?'✅ Найдено!':'✅ Done!',
-  listen:ru?'🎙 Слушаю 8 сек...':'🎙 Listening 8s...',
-  listenLong:ru?'🎙 Слушаю 15 сек...':'🎙 Listening 15s...'
+  listen:ru?'🎙 Слушаю (8 сек)...':'🎙 Listening (8s)...'
 };
 
 $('sub').textContent=T.sub;$('rec').textContent=T.rec;$('url').placeholder=T.url;$('go').textContent=T.go;
 $('proTitle').textContent=T.proTitle;$('p1').textContent=T.p1;$('p2').textContent=T.p2;$('p3').textContent=T.p3;
 $('inv').textContent=T.inv;$('don').textContent=T.don;$('shr').textContent=T.shr;$('st').textContent=T.ready;
+if($('spk'))$('spk').textContent=T.spk;
 
 function isAdmin(){return localStorage.getItem('cf_admin')==='1';}
 function updateBadge(){
@@ -97,22 +96,15 @@ async function ask(body){
     const txt=String(d.text||'').split('**').join('').split('###').join('');
     $('res').textContent=txt;
     $('resBox').style.display='block';
-    if(txt.startsWith('🔇')){
-      longListen=true;
-      $('rec').textContent=T.recLong;
-      $('st').textContent='';
-    }else{
-      longListen=false;
-      $('rec').textContent=T.rec;
-      $('st').textContent=T.done;
-    }
+    $('st').textContent=txt.startsWith('🔇')?'':T.done;
   }catch(e){$('st').textContent='❌ '+e.message;}
 }
 
-$('go').onclick=()=>{const v=$('url').value.trim();if(v)ask({mode:'youtube',videoUrl:v});};
+$('go').onclick=()=>{const v=$('url').value.trim();if(v)ask({mode:'text',queryText:v});};
+$('url').onkeydown=e=>{if(e.key==='Enter')$('go').click();};
+
 $('rec').onclick=async()=>{
   try{
-    const sec=longListen?15:8;
     const strm=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
     let mr;
     try{mr=new MediaRecorder(strm,{audioBitsPerSecond:128000});}catch(e){mr=new MediaRecorder(strm);}
@@ -124,8 +116,8 @@ $('rec').onclick=async()=>{
       rd.onloadend=()=>ask({mode:'audio',base64Audio:String(rd.result).split(',')[1],mimeType:mr.mimeType});
       rd.readAsDataURL(new Blob(ch));
     };
-    mr.start();$('rec').classList.add('rec');$('st').textContent=longListen?T.listenLong:T.listen;
-    setTimeout(()=>mr.stop(),sec*1000);
+    mr.start();$('rec').classList.add('rec');$('st').textContent=T.listen;
+    setTimeout(()=>mr.stop(),8000);
   }catch(e){$('st').textContent='❌ Mic: '+e.message;}
 };
 
@@ -145,3 +137,14 @@ $('shr').onclick=()=>{
   const shareUrl='https://'+['t','me'].join('.')+'/share/url?url='+encodeURIComponent('https://mycheckfilm.com')+'&text='+encodeURIComponent($('res').textContent+'\n\nCheckFilm:');
   window.open(shareUrl,'_blank');
 };
+
+if($('spk')){
+  $('spk').onclick=()=>{
+    if(!('speechSynthesis' in window))return;
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance($('res').textContent);
+    u.lang=ru?'ru-RU':'en-US';
+    u.rate=0.95;
+    window.speechSynthesis.speak(u);
+  };
+}
