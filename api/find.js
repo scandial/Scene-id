@@ -6,11 +6,11 @@ export default async function handler(req, res) {
   if (!key) return res.status(500).json({ error: 'GEMINI_API_KEY missing' });
 
   const host = ['generativelanguage', 'googleapis', 'com'].join('.');
-  const callModel = async (m, contents, temp = 0.6) => {
+  const callModel = async (m, contents) => {
     const url = 'https://' + host + '/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key);
     const payload = {
       contents,
-      generationConfig: { maxOutputTokens: 650, temperature: temp, thinkingConfig: { thinkingLevel: 'low' } }
+      generationConfig: { maxOutputTokens: 400, temperature: 0.1, thinkingConfig: { thinkingLevel: 'low' } }
     };
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     return { ok: r.ok, data: await r.json() };
@@ -20,6 +20,9 @@ export default async function handler(req, res) {
     const { mode, videoUrl, queryText, base64Audio, mimeType, lang } = req.body || {};
     const ru = lang === 'ru';
     const targetLang = ru ? 'Russian' : 'English';
+    const noAudioMsg = ru
+      ? '🔇 Не удалось чётко расслышать (если видео играет на этом же телефоне — Android блокирует микрофон; опишите сцену или цитату своим голосом или текстом).'
+      : '🔇 Could not hear clearly (Android blocks mic from the same phone; describe the scene or quote by voice or text).';
 
     const inputStr = String(queryText || videoUrl || '').trim();
     const isUrl = /^https?:\/\//i.test(inputStr);
@@ -41,22 +44,27 @@ export default async function handler(req, res) {
       }
 
       const prompt = `${meta}User query: "${inputStr}"
-1. If this matches a real movie, series, book, story, poem, opera, theatre play, or song, identify it accurately and write a lively, witty cultural essay (4-6 sentences) about its creation, atmosphere, and hidden details.
-2. If the query is vague, playful, or not a specific title, NEVER say "not found" or "I don't know"! Instead, immediately invent a witty, atmospheric short literary/cinematic sketch or theatrical anecdote inspired by their words (starting with "🎭 Театральная импровизация:" in Russian or "🎭 Theatrical Improvisation:" in English).
-Reply in ${targetLang}. Do not use ** or ### markdown.`;
+Identify the exact movie, series, book, story, poem, opera, theatre play, or song.
+Reply concisely in ${targetLang} strictly in 3 numbered lines:
+1) Title, Year
+2) Director / Author / Artist & Main Cast
+3) 1-2 sentences of context/plot. Do not use ** or ### markdown.`;
 
       for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
-        const resM = await callModel(m, [{ parts: [{ text: prompt }] }], 0.65);
-        if (resM.ok) return res.status(200).json({ text: resM.data.candidates?.[0]?.content?.parts?.[0]?.text || '' });
+        const resM = await callModel(m, [{ parts: [{ text: prompt }] }]);
+        if (resM.ok) return res.status(200).json({ text: resM.data.candidates?.[0]?.content?.parts?.[0]?.text || noAudioMsg });
       }
       return res.status(503).json({ error: 'Service temporarily busy, try again' });
     }
 
     if (mode === 'audio' && base64Audio) {
-      const audioPrompt = `Listen to this audio clip (user's voice, TV dialogue, music, or room ambience).
-1. If you recognize a real movie, series, book, poem, opera, play, or song from clear words/melody, name it accurately and write a lively, witty cultural essay (4-6 sentences) with behind-the-scenes facts.
-2. If the sound is an unclear snippet, random phrase, music without lyrics, or silence/ambience, NEVER say "not found", "cannot hear", or invent a fake real movie! Instead, start with "🎭 Театральная импровизация по мотивам эфира:" (or "🎭 Theatrical Improvisation:" in English) and compose a witty, charming, ironic short cultural sketch / backstage anecdote (4-6 sentences) inspired by whatever mood, words, or rhythm you caught.
-Reply in ${targetLang}. Do not use ** or ### markdown.`;
+      const audioPrompt = `Listen carefully to this audio (user's voice describing a scene/quote/lyrics, or clear TV/speaker dialogue/song).
+1. If silent, muffled, or blocked by Android, output ONLY: "${noAudioMsg}"
+2. Identify the exact movie, series, book, story, poem, opera, play, or song that matches what was spoken, sung, or described. Never guess a random work if unsure.
+3. Reply concisely in ${targetLang} strictly in 3 numbered lines:
+1) Title, Year
+2) Director / Author / Artist & Main Cast
+3) 1-2 sentences of context/plot. Do not use ** or ### markdown.`;
 
       const parts = [
         { text: audioPrompt },
@@ -64,8 +72,8 @@ Reply in ${targetLang}. Do not use ** or ### markdown.`;
       ];
 
       for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
-        const resA = await callModel(m, [{ parts }], 0.75);
-        if (resA.ok) return resA.status(200).json({ text: resA.data.candidates?.[0]?.content?.parts?.[0]?.text || '' });
+        const resA = await callModel(m, [{ parts }]);
+        if (resA.ok) return res.status(200).json({ text: resA.data.candidates?.[0]?.content?.parts?.[0]?.text || noAudioMsg });
       }
       return res.status(503).json({ error: 'Service temporarily busy, try again' });
     }
