@@ -104,6 +104,7 @@ ${styleRule}`;
     }
 
     if (mode === 'audio' && base64Audio) {
+      let auddNote = '';
       if (auddToken) {
         try {
           const buf = Buffer.from(base64Audio, 'base64');
@@ -122,22 +123,29 @@ ${styleRule}`;
             method: 'POST',
             headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` },
             body: multipartBody,
-            signal: AbortSignal.timeout(6000)
+            signal: AbortSignal.timeout(6500)
           });
           const ad = await ar.json();
           if (ad.status === 'success' && ad.result) {
             const r = ad.result;
-            const infoPrompt = `Exact recognized track: "${r.title}" by "${r.artist}" (Album: "${r.album || ''}", Release date: "${r.release_date || ''}").
-Write a lively cultural note about this song and mention any famous movies, shows, or cultural moments connected to it.
+            const infoPrompt = `Recognized audio track: "${r.title}" by "${r.artist}" (Album: "${r.album || ''}", Release date: "${r.release_date || ''}").
+Use Google Search to verify this exact song and check if it is featured in any movie, series, or TV show.
 ${styleRule}`;
-            const resT = await callModel('gemini-3.5-flash-lite', [{ parts: [{ text: infoPrompt }] }], false);
+            const resT = await callModel('gemini-3.5-flash-lite', [{ parts: [{ text: infoPrompt }] }], true);
             if (resT.ok) return res.status(200).json({ text: resT.text });
+            return res.status(200).json({ text: `🎵 ${r.title}\n${r.artist}` });
+          } else if (ad.error) {
+            auddNote = ` [AudD: ${ad.error.error_message || ad.error.error_code}]`;
           }
-        } catch (e) {}
+        } catch (e) {
+          auddNote = ` [AudD err: ${e.message}]`;
+        }
+      } else {
+        auddNote = ' [No AUDD_API_TOKEN]';
       }
 
       const audioPrompt = `Listen carefully to this audio (voice description, TV dialogue, audiobook, or music).
-1. ONLY if the recording is completely silent, unclear noise, or you are NOT 100% sure of the exact real song/movie, output ONLY: "${noAudioMsg}"
+1. ONLY if the recording is completely silent, unclear noise, or you are NOT 100% sure of the exact real song/movie, output ONLY: "${noAudioMsg}${auddNote}"
 2. NEVER guess or invent fake song titles or artists! Only answer if you clearly hear a spoken description, dialogue, or an unmistakable famous work.
 ${styleRule}`;
 
