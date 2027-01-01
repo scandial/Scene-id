@@ -5,6 +5,8 @@ let credits=Number(localStorage.getItem('cf_credits')||0);
 let tap=0;
 let ttsAudio=null;
 let ttsStop=false;
+let activeMr=null;
+let activeTimer=null;
 
 const minTrial=Date.now()+21*86400000;
 if(!localStorage.getItem('cf_trial_end')||Number(localStorage.getItem('cf_trial_end'))<minTrial){
@@ -34,10 +36,10 @@ const T={
   daysLeft:ru?'✨ Бесплатный доступ: ':'✨ Free access: ',
   daysWord:ru?' дн.':' days',
   noLeft:ru?'✨ Пробный период завершён — выберите удобный тариф ниже:':'✨ Free trial ended — choose a plan below:',
-  search:ru?'🧠 Анализирую...':'🧠 Analyzing...',
+  search:ru?'⚡ Ищу...':'⚡ Searching...',
   loadImg:ru?'📸 Обрабатываю кадр...':'📸 Processing frame...',
   done:ru?'✅ Найдено!':'✅ Done!',
-  listen:ru?'🎙 Слушаю (8 сек)...':'🎙 Listening (8s)...'
+  listen:ru?'🎙 Слушаю (нажмите для стопа)...':'🎙 Listening (tap to stop)...'
 };
 
 $('sub').textContent=T.sub;$('rec').textContent=T.rec;$('cam').textContent=T.cam;$('url').placeholder=T.url;$('go').textContent=T.go;
@@ -127,13 +129,13 @@ $('file').onchange=e=>{
     const img=new Image();
     img.onerror=()=>{$('st').textContent='❌ Invalid image';};
     img.onload=()=>{
-      const max=850;
+      const max=560;
       let w=img.width,h=img.height;
       if(w>max||h>max){if(w>h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;}}
       const cv=document.createElement('canvas');
       cv.width=w;cv.height=h;
       cv.getContext('2d').drawImage(img,0,0,w,h);
-      const b64=cv.toDataURL('image/jpeg',0.8).split(',')[1];
+      const b64=cv.toDataURL('image/jpeg',0.7).split(',')[1];
       ask({mode:'image',base64Image:b64,mimeType:'image/jpeg'});
     };
     img.src=String(rd.result);
@@ -142,21 +144,31 @@ $('file').onchange=e=>{
 };
 
 $('rec').onclick=async()=>{
+  if(activeMr&&activeMr.state==='recording'){
+    clearTimeout(activeTimer);
+    activeMr.stop();
+    return;
+  }
   stopVoice();
   try{
     const strm=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
     let mr;
     try{mr=new MediaRecorder(strm,{audioBitsPerSecond:128000});}catch(e){mr=new MediaRecorder(strm);}
+    activeMr=mr;
     const ch=[];
     mr.ondataavailable=e=>ch.push(e.data);
     mr.onstop=()=>{
-      strm.getTracks().forEach(t=>t.stop());$('rec').classList.remove('rec');
+      activeMr=null;
+      strm.getTracks().forEach(t=>t.stop());
+      $('rec').classList.remove('rec');
       const rd=new FileReader();
       rd.onloadend=()=>ask({mode:'audio',base64Audio:String(rd.result).split(',')[1],mimeType:mr.mimeType});
       rd.readAsDataURL(new Blob(ch));
     };
-    mr.start();$('rec').classList.add('rec');$('st').textContent=T.listen;
-    setTimeout(()=>mr.stop(),8000);
+    mr.start();
+    $('rec').classList.add('rec');
+    $('st').textContent=T.listen;
+    activeTimer=setTimeout(()=>{if(mr.state==='recording')mr.stop();},6000);
   }catch(e){$('st').textContent='❌ Mic: '+e.message;}
 };
 
