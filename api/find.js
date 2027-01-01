@@ -13,13 +13,18 @@ export default async function handler(req, res) {
       const payload = {
         contents,
         generationConfig: {
-          maxOutputTokens: 1000,
+          maxOutputTokens: 320,
           temperature: 0.1,
           thinkingConfig: { thinkingBudget: 0 }
         }
       };
       if (useSearch) payload.tools = [{ googleSearch: {} }];
-      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(7500)
+      });
       const data = await r.json();
       const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
       return { ok: r.ok && Boolean(txt), text: txt || '' };
@@ -44,9 +49,9 @@ Second line: Author / Director / Artist & Key Performers.
 Blank line, then 2-3 complete, vivid sentences about the story, scene, or music.`;
 
     if (mode === 'image' && base64Image) {
-      const imgPrompt = `Identify the exact movie, series, theatre play, opera, concert, TV program, or book shown in this frame/screenshot.
-Read all visible titles, subtitles, and overlays carefully, and examine actors' faces, costumes, and setting.
-NEVER invent fake movie titles or years.
+      const imgPrompt = `Identify the exact movie, series, TV show, theatre play, opera, concert, or book shown in this frame/screenshot.
+Read all visible titles, hashtags, channel logos, and subtitles carefully, and examine actors' faces and setting.
+NEVER invent fake titles or years.
 ${styleRule}`;
 
       const parts = [
@@ -54,8 +59,8 @@ ${styleRule}`;
         { inline_data: { mime_type: mimeType || 'image/jpeg', data: base64Image } }
       ];
 
-      for (const attempt of [['gemini-3.5-flash', false], ['gemini-3.5-flash', true], ['gemini-3.5-flash-lite', false]]) {
-        const resI = await callModel(attempt[0], [{ parts }], attempt[1]);
+      for (const m of ['gemini-3.5-flash-lite', 'gemini-3.5-flash']) {
+        const resI = await callModel(m, [{ parts }], false);
         if (resI.ok) return res.status(200).json({ text: resI.text });
       }
       return res.status(503).json({ error: 'Service temporarily busy, try again' });
@@ -72,7 +77,7 @@ ${styleRule}`;
         const ytHost = ['www', 'youtube', 'com'].join('.');
         const cleanUrl = ytId ? 'https://' + ytHost + '/watch?v=' + ytId[1] : raw;
         try {
-          const oe = await fetch('https://' + ytHost + '/oembed?url=' + encodeURIComponent(cleanUrl) + '&format=json');
+          const oe = await fetch('https://' + ytHost + '/oembed?url=' + encodeURIComponent(cleanUrl) + '&format=json', { signal: AbortSignal.timeout(3000) });
           if (oe.ok) {
             const od = await oe.json();
             meta = `Exact Video Title: "${od.title}", Channel: "${od.author_name}".\n`;
@@ -85,8 +90,8 @@ Identify the exact book, short story, movie, series, opera, play, or song refere
 ${styleRule}`;
 
       const attempts = meta
-        ? [['gemini-3.5-flash', false], ['gemini-3.5-flash-lite', false]]
-        : [['gemini-3.5-flash', true], ['gemini-3.5-flash', false], ['gemini-3.5-flash-lite', false]];
+        ? [['gemini-3.5-flash-lite', false], ['gemini-3.5-flash', false]]
+        : [['gemini-3.5-flash', true], ['gemini-3.5-flash-lite', false]];
 
       for (const attempt of attempts) {
         const resM = await callModel(attempt[0], [{ parts: [{ text: prompt }] }], attempt[1]);
@@ -102,17 +107,15 @@ ${styleRule}`;
           form.append('api_token', auddToken);
           form.append('audio', base64Audio);
           form.append('return', 'apple_music,spotify');
-          const ar = await fetch('https://audd.io', { method: 'POST', body: form });
+          const ar = await fetch('https://audd.io', { method: 'POST', body: form, signal: AbortSignal.timeout(4000) });
           const ad = await ar.json();
           if (ad.status === 'success' && ad.result) {
             const r = ad.result;
             const infoPrompt = `Exact recognized track: "${r.title}" by "${r.artist}" (Album: "${r.album || ''}", Release date: "${r.release_date || ''}").
 Check if this track is featured in any movie, series, or show.
 ${styleRule}`;
-            for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
-              const resT = await callModel(m, [{ parts: [{ text: infoPrompt }] }], false);
-              if (resT.ok) return res.status(200).json({ text: resT.text });
-            }
+            const resT = await callModel('gemini-3.5-flash-lite', [{ parts: [{ text: infoPrompt }] }], false);
+            if (resT.ok) return res.status(200).json({ text: resT.text });
           }
         } catch (e) {}
       }
@@ -127,7 +130,7 @@ ${styleRule}`;
         { inline_data: { mime_type: mimeType || 'audio/webm', data: base64Audio } }
       ];
 
-      for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
+      for (const m of ['gemini-3.5-flash-lite', 'gemini-3.5-flash']) {
         const resA = await callModel(m, [{ parts }], false);
         if (resA.ok) return res.status(200).json({ text: resA.text });
       }
