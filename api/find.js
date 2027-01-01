@@ -37,8 +37,8 @@ export default async function handler(req, res) {
     const ru = lang === 'ru';
     const targetLang = ru ? 'Russian' : 'English';
     const noAudioMsg = ru
-      ? '🔇 Слишком тихо или не удалось распознать музыку (попробуйте поднести ближе к динамику, описать голосом или нажать «📷 По кадру»).'
-      : '🔇 Too quiet or track not recognized (move closer to speaker, describe by voice, or tap "📷 By Frame").';
+      ? '🔇 Слишком тихо или не удалось распознать (попробуйте поднести ближе к динамику, чётче описать голосом или нажать «📷 По кадру»).'
+      : '🔇 Too quiet or not recognized (move closer to speaker, describe clearly by voice, or tap "📷 By Frame").';
 
     const styleRule = `Write the ENTIRE response strictly in ${targetLang} (NEVER switch to English or mix Latin letters if ${targetLang} is Russian).
 Style: engaging, warm, light cultural essay (NOT a dry encyclopedia).
@@ -104,7 +104,6 @@ ${styleRule}`;
     }
 
     if (mode === 'audio' && base64Audio) {
-      let auddNote = '';
       if (auddToken) {
         try {
           const buf = Buffer.from(base64Audio, 'base64');
@@ -134,19 +133,14 @@ ${styleRule}`;
             const resT = await callModel('gemini-3.5-flash-lite', [{ parts: [{ text: infoPrompt }] }], true);
             if (resT.ok) return res.status(200).json({ text: resT.text });
             return res.status(200).json({ text: `🎵 ${r.title}\n${r.artist}` });
-          } else if (ad.error) {
-            auddNote = ` [AudD: ${ad.error.error_message || ad.error.error_code}]`;
           }
-        } catch (e) {
-          auddNote = ` [AudD err: ${e.message}]`;
-        }
-      } else {
-        auddNote = ' [No AUDD_API_TOKEN]';
+        } catch (e) {}
       }
 
-      const audioPrompt = `Listen carefully to this audio (voice description, TV dialogue, audiobook, or music).
-1. ONLY if the recording is completely silent, unclear noise, or you are NOT 100% sure of the exact real song/movie, output ONLY: "${noAudioMsg}${auddNote}"
-2. NEVER guess or invent fake song titles or artists! Only answer if you clearly hear a spoken description, dialogue, or an unmistakable famous work.
+      const audioPrompt = `Listen carefully to this audio (user's voice query/description, TV dialogue, audiobook, or music).
+1. If the user is speaking a voice query or describing a movie, book, play, or song, ALWAYS answer their request accurately using Google Search if needed!
+2. ONLY if the recording is completely dead silent (zero speech and zero music), output ONLY: "${noAudioMsg}"
+3. NEVER invent fake song titles or movies.
 ${styleRule}`;
 
       const parts = [
@@ -156,7 +150,7 @@ ${styleRule}`;
 
       let lastErr = '';
       for (const m of ['gemini-3.5-flash-lite', 'gemini-3.5-flash']) {
-        const resA = await callModel(m, [{ parts }], false);
+        const resA = await callModel(m, [{ parts }], true);
         if (resA.ok) return res.status(200).json({ text: resA.text });
         lastErr = resA.err;
       }
