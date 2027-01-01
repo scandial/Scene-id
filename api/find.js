@@ -7,6 +7,7 @@ export default async function handler(req, res) {
   const auddToken = (process.env.AUDD_API_TOKEN || '').trim();
 
   const host = ['generativelanguage', 'googleapis', 'com'].join('.');
+  const auddHost = ['api', 'audd', 'io'].join('.');
   const callModel = async (m, contents, useSearch = false) => {
     try {
       const url = 'https://' + host + '/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key);
@@ -118,7 +119,7 @@ ${styleRule}`;
           const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
           const multipartBody = Buffer.concat([head, buf, tail]);
 
-          const ar = await fetch('https://audd.io', {
+          const ar = await fetch('https://' + auddHost + '/', {
             method: 'POST',
             headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` },
             body: multipartBody,
@@ -128,17 +129,17 @@ ${styleRule}`;
           if (ad.status === 'success' && ad.result) {
             const r = ad.result;
             const infoPrompt = `Recognized audio track: "${r.title}" by "${r.artist}" (Album: "${r.album || ''}", Release date: "${r.release_date || ''}").
-Use Google Search to verify this exact song and check if it is featured in any movie, series, or TV show.
+Write a lively cultural note about this song and mention any famous movies, shows, or cultural moments connected to it.
 ${styleRule}`;
-            const resT = await callModel('gemini-3.5-flash-lite', [{ parts: [{ text: infoPrompt }] }], true);
+            const resT = await callModel('gemini-3.5-flash-lite', [{ parts: [{ text: infoPrompt }] }], false);
             if (resT.ok) return res.status(200).json({ text: resT.text });
-            return res.status(200).json({ text: `🎵 ${r.title}\n${r.artist}` });
+            return res.status(200).json({ text: `🎵 ${r.title}${r.release_date ? ' (' + r.release_date.slice(0, 4) + ')' : ''}\n${r.artist}` });
           }
         } catch (e) {}
       }
 
       const audioPrompt = `Listen carefully to this audio (user's voice query/description, TV dialogue, audiobook, or music).
-1. If the user is speaking a voice query or describing a movie, book, play, or song, ALWAYS answer their request accurately using Google Search if needed!
+1. If the user is speaking a voice query or describing a movie, book, play, or song, ALWAYS answer their request accurately!
 2. ONLY if the recording is completely dead silent (zero speech and zero music), output ONLY: "${noAudioMsg}"
 3. NEVER invent fake song titles or movies.
 ${styleRule}`;
@@ -150,7 +151,7 @@ ${styleRule}`;
 
       let lastErr = '';
       for (const m of ['gemini-3.5-flash-lite', 'gemini-3.5-flash']) {
-        const resA = await callModel(m, [{ parts }], true);
+        const resA = await callModel(m, [{ parts }], false);
         if (resA.ok) return res.status(200).json({ text: resA.text });
         lastErr = resA.err;
       }
