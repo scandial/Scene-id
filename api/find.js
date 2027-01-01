@@ -37,8 +37,8 @@ export default async function handler(req, res) {
     const ru = lang === 'ru';
     const targetLang = ru ? 'Russian' : 'English';
     const noAudioMsg = ru
-      ? '🔇 Слишком тихо (если видео играет на этом же телефоне — Android блокирует микрофон; включите на ТВ/колонке, опишите голосом или нажмите «📷 По кадру»).'
-      : '🔇 Too quiet (Android blocks mic from the same phone; play on TV/speaker, describe by voice, or tap "📷 By Frame").';
+      ? '🔇 Слишком тихо или не удалось распознать музыку (попробуйте поднести ближе к динамику, описать голосом или нажать «📷 По кадру»).'
+      : '🔇 Too quiet or track not recognized (move closer to speaker, describe by voice, or tap "📷 By Frame").';
 
     const styleRule = `Write the ENTIRE response strictly in ${targetLang} (NEVER switch to English or mix Latin letters if ${targetLang} is Russian).
 Style: engaging, warm, light cultural essay (NOT a dry encyclopedia).
@@ -106,16 +106,19 @@ ${styleRule}`;
     if (mode === 'audio' && base64Audio) {
       if (auddToken) {
         try {
-          const form = new URLSearchParams();
-          form.append('api_token', auddToken);
-          form.append('audio', base64Audio);
-          form.append('return', 'apple_music,spotify');
-          const ar = await fetch('https://audd.io', { method: 'POST', body: form, signal: AbortSignal.timeout(4000) });
+          const buf = Buffer.from(base64Audio, 'base64');
+          const cleanMime = (mimeType || 'audio/webm').split(';')[0];
+          const ext = cleanMime.includes('mp4') || cleanMime.includes('m4a') ? 'mp4' : 'webm';
+          const fd = new FormData();
+          fd.append('api_token', auddToken);
+          fd.append('file', new Blob([buf], { type: cleanMime }), 'audio.' + ext);
+          fd.append('return', 'apple_music,spotify');
+          const ar = await fetch('https://audd.io', { method: 'POST', body: fd, signal: AbortSignal.timeout(5000) });
           const ad = await ar.json();
           if (ad.status === 'success' && ad.result) {
             const r = ad.result;
             const infoPrompt = `Exact recognized track: "${r.title}" by "${r.artist}" (Album: "${r.album || ''}", Release date: "${r.release_date || ''}").
-Check if this track is featured in any movie, series, or show.
+Write a lively cultural note about this song and mention any famous movies, shows, or cultural moments connected to it.
 ${styleRule}`;
             const resT = await callModel('gemini-3.5-flash-lite', [{ parts: [{ text: infoPrompt }] }], false);
             if (resT.ok) return res.status(200).json({ text: resT.text });
@@ -123,14 +126,14 @@ ${styleRule}`;
         } catch (e) {}
       }
 
-      const audioPrompt = `Listen carefully to this audio (music, song, TV dialogue, audiobook, or user's voice description).
-1. ONLY if the recording is completely silent (zero sound), output ONLY: "${noAudioMsg}"
-2. Identify the exact song, artist, soundtrack, movie, book, or play you hear (or that the user describes).
+      const audioPrompt = `Listen carefully to this audio (voice description, TV dialogue, audiobook, or music).
+1. ONLY if the recording is completely silent, unclear noise, or you are NOT 100% sure of the exact real song/movie, output ONLY: "${noAudioMsg}"
+2. NEVER guess or invent fake song titles or artists! Only answer if you clearly hear a spoken description, dialogue, or an unmistakable famous work.
 ${styleRule}`;
 
       const parts = [
         { text: audioPrompt },
-        { inline_data: { mime_type: mimeType || 'audio/webm', data: base64Audio } }
+        { inline_data: { mime_type: (mimeType || 'audio/webm').split(';')[0], data: base64Audio } }
       ];
 
       let lastErr = '';
