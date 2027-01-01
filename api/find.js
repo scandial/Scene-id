@@ -13,7 +13,7 @@ export default async function handler(req, res) {
       const payload = {
         contents,
         generationConfig: {
-          maxOutputTokens: 400,
+          maxOutputTokens: 450,
           temperature: 0.1
         }
       };
@@ -22,7 +22,7 @@ export default async function handler(req, res) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(8000)
+        signal: AbortSignal.timeout(8500)
       });
       const data = await r.json();
       const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -59,7 +59,7 @@ ${styleRule}`;
       ];
 
       let lastErr = '';
-      for (const m of ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash-lite']) {
+      for (const m of ['gemini-3.5-flash-lite', 'gemini-3.5-flash']) {
         const resI = await callModel(m, [{ parts }], false);
         if (resI.ok) return res.status(200).json({ text: resI.text });
         lastErr = resI.err;
@@ -91,8 +91,8 @@ Identify the exact book, short story, movie, series, opera, play, or song refere
 ${styleRule}`;
 
       const attempts = meta
-        ? [['gemini-2.5-flash-lite', false], ['gemini-2.5-flash', false]]
-        : [['gemini-2.5-flash', true], ['gemini-2.5-flash-lite', false]];
+        ? [['gemini-3.5-flash-lite', false], ['gemini-3.5-flash', false]]
+        : [['gemini-3.5-flash', true], ['gemini-3.5-flash-lite', false]];
 
       let lastErr = '';
       for (const attempt of attempts) {
@@ -117,7 +117,7 @@ ${styleRule}`;
             const infoPrompt = `Exact recognized track: "${r.title}" by "${r.artist}" (Album: "${r.album || ''}", Release date: "${r.release_date || ''}").
 Check if this track is featured in any movie, series, or show.
 ${styleRule}`;
-            const resT = await callModel('gemini-2.5-flash-lite', [{ parts: [{ text: infoPrompt }] }], false);
+            const resT = await callModel('gemini-3.5-flash-lite', [{ parts: [{ text: infoPrompt }] }], false);
             if (resT.ok) return res.status(200).json({ text: resT.text });
           }
         } catch (e) {}
@@ -134,7 +134,7 @@ ${styleRule}`;
       ];
 
       let lastErr = '';
-      for (const m of ['gemini-2.5-flash-lite', 'gemini-2.5-flash']) {
+      for (const m of ['gemini-3.5-flash-lite', 'gemini-3.5-flash']) {
         const resA = await callModel(m, [{ parts }], false);
         if (resA.ok) return res.status(200).json({ text: resA.text });
         lastErr = resA.err;
