@@ -5,26 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>CheckFilm — Culture, Movie & Sound Finder</title>
   <link rel="manifest" href="/manifest.json">
-  <meta name="color-scheme" content="dark light">
+  <meta name="color-scheme" content="only light">
   <script id="tg"></script>
   <style>
     :root{
+      color-scheme:only light;
       --bg:radial-gradient(circle at 75% 45%,#6e1428 0%,#450a18 55%,#2b050e 100%);
       --bg-solid:#450a18;
       --fg:#faf3eb;--sub:#e3cbc5;--card:rgba(46,7,16,.82);--bd:#85253a;--btn:#611425;--badge-bg:rgba(66,13,25,.9);--badge-fg:#f5d576;--inv-bg:rgba(66,13,25,.65);--don-bg:#380e13;--don-fg:#f5d576;--don-bd:#b08923
     }
-    @media(prefers-color-scheme:light){
-      :root{
-        --bg:radial-gradient(circle at 50% 25%,#fffaf5 0%,#f2e6dc 100%);
-        --bg-solid:#f7f1eb;
-        --fg:#2b0c13;--sub:#6e4750;--card:#ffffff;--bd:#d9bfc5;--btn:#ebd8dc;--badge-bg:#ebd8dc;--badge-fg:#5c1324;--inv-bg:rgba(255,255,255,.75);--don-bg:#fcf4e3;--don-fg:#6e4b00;--don-bd:#d4af37
-      }
-    }
     body{margin:0;min-height:100vh;padding:24px 16px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);background-color:var(--bg-solid);color:var(--fg);display:flex;flex-direction:column;align-items:center;box-sizing:border-box}
-    h1{margin:12px 0 6px;font-size:28px;cursor:pointer;user-select:none;background:linear-gradient(135deg,#fff3b8 0%,#f5d061 45%,#c9961a 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;color:#f5d061;filter:drop-shadow(0 2px 10px rgba(0,0,0,.45))}
-    @media(prefers-color-scheme:light){
-      h1{background:linear-gradient(135deg,#a67408 0%,#d49b17 50%,#855b00 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;color:#9e6d04;filter:none}
-    }
+    h1{margin:12px 0 6px;font-size:28px;cursor:pointer;user-select:none;color:#f5d061;text-shadow:0 2px 12px rgba(245,208,97,.35),0 2px 8px rgba(0,0,0,.55)}
     .sub{color:var(--sub);font-size:14px;text-align:center;margin-bottom:14px;max-width:300px}
     .badge{background:var(--badge-bg);padding:6px 16px;border-radius:20px;color:var(--badge-fg);font-weight:600;margin-bottom:20px;font-size:13px;cursor:pointer;border:1px solid var(--bd)}
     .mic{width:142px;height:142px;border-radius:50%;border:2px solid rgba(114,242,216,.65);background:radial-gradient(circle at 35% 30%,#149e8a,#064d44);color:#ffffff;font-size:17px;font-weight:bold;margin-bottom:14px;box-shadow:0 12px 30px rgba(6,77,68,.55);text-shadow:0 1px 4px rgba(0,0,0,.35)}
@@ -72,6 +63,6 @@
     </div>
   </div>
   <div class="foot"><a href="/privacy.html">Privacy Policy</a></div>
-  <script src="/app.js?v=26"></script>
+  <script src="/app.js?v=27"></script>
 </body>
 </html>
