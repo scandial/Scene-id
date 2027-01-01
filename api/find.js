@@ -8,14 +8,20 @@ export default async function handler(req, res) {
 
   const host = ['generativelanguage', 'googleapis', 'com'].join('.');
   const callModel = async (m, contents, useSearch = false) => {
-    const url = 'https://' + host + '/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key);
-    const payload = {
-      contents,
-      generationConfig: { maxOutputTokens: 450, temperature: 0.1, thinkingConfig: { thinkingLevel: 'low' } }
-    };
-    if (useSearch) payload.tools = [{ googleSearch: {} }];
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    return { ok: r.ok, data: await r.json() };
+    try {
+      const url = 'https://' + host + '/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key);
+      const payload = {
+        contents,
+        generationConfig: { maxOutputTokens: 450, temperature: 0.1 }
+      };
+      if (useSearch) payload.tools = [{ googleSearch: {} }];
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const data = await r.json();
+      const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      return { ok: r.ok && Boolean(txt), text: txt || '', err: data?.error?.message || '' };
+    } catch (e) {
+      return { ok: false, text: '', err: e.message };
+    }
   };
 
   try {
@@ -28,16 +34,16 @@ export default async function handler(req, res) {
 
     const styleRule = `Reply in ${targetLang} in an engaging, light, entertaining cultural style (NOT a dry encyclopedia).
 CRITICAL RULES:
-1. NEVER invent fake movie titles, fake years, or fake directors! Verify real facts via Google Search.
+1. NEVER invent fake movie titles, fake years, or fake directors! If it is a TV broadcast, opera, theatre play, concert, or audiobook, state the exact real title, author/composer, and visible people/channel (do NOT confuse Mariinsky Theatre with Bolshoi Theatre).
 2. Write all names strictly in ${targetLang} script (never mix Latin transliteration into Cyrillic text).
 3. Format strictly WITHOUT numbered lists (no 1), 2), 3)), bullets, or ** markdown:
 First line: Exact Title & Year (with a fitting emoji like 🎬, 🎵, 📖 or 🎭).
-Second line: Director / Author / Artist & Key Cast.
+Second line: Director / Author / Composer & Key Cast/Performer.
 Blank line, then 2-3 lively, atmospheric sentences about the scene, music, or creation story.`;
 
     if (mode === 'image' && base64Image) {
-      const imgPrompt = `Use Google Search to accurately identify the exact movie, series, theatre play, opera, concert, TV program, or book cover shown in this frame/screenshot.
-Pay close attention to actors' faces, costumes, setting, subtitles, and channel/title overlays (do NOT confuse Mariinsky Theatre with Bolshoi Theatre).
+      const imgPrompt = `Identify the exact movie, series, theatre play, opera, concert, TV program, or book/audiobook shown in this frame/screenshot.
+Read all visible titles, subtitles, and overlays carefully, and examine actors' faces, costumes, and setting.
 ${styleRule}`;
 
       const parts = [
@@ -45,9 +51,13 @@ ${styleRule}`;
         { inline_data: { mime_type: mimeType || 'image/jpeg', data: base64Image } }
       ];
 
-      for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
-        const resI = await callModel(m, [{ parts }], true);
-        if (resI.ok) return res.status(200).json({ text: resI.data.candidates?.[0]?.content?.parts?.[0]?.text || '' });
+      for (const attempt of [
+        ['gemini-3.5-flash', true],
+        ['gemini-3.5-flash', false],
+        ['gemini-3.5-flash-lite', false]
+      ]) {
+        const resI = await callModel(attempt[0], [{ parts }], attempt[1]);
+        if (resI.ok) return res.status(200).json({ text: resI.text });
       }
       return res.status(503).json({ error: 'Service temporarily busy, try again' });
     }
@@ -72,12 +82,16 @@ ${styleRule}`;
       }
 
       const prompt = `${meta}User query: "${inputStr}"
-Use Google Search to identify the exact movie, series, book, story, poem, opera, theatre play, or song.
+Identify the exact movie, series, book, story, poem, opera, theatre play, or song.
 ${styleRule}`;
 
-      for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
-        const resM = await callModel(m, [{ parts: [{ text: prompt }] }], true);
-        if (resM.ok) return res.status(200).json({ text: resM.data.candidates?.[0]?.content?.parts?.[0]?.text || noAudioMsg });
+      for (const attempt of [
+        ['gemini-3.5-flash', true],
+        ['gemini-3.5-flash', false],
+        ['gemini-3.5-flash-lite', false]
+      ]) {
+        const resM = await callModel(attempt[0], [{ parts: [{ text: prompt }] }], attempt[1]);
+        if (resM.ok) return res.status(200).json({ text: resM.text });
       }
       return res.status(503).json({ error: 'Service temporarily busy, try again' });
     }
@@ -94,11 +108,11 @@ ${styleRule}`;
           if (ad.status === 'success' && ad.result) {
             const r = ad.result;
             const infoPrompt = `Exact recognized track: "${r.title}" by "${r.artist}" (Album: "${r.album || ''}", Release date: "${r.release_date || ''}").
-Use Google Search to check if this track is famously featured in any movie, series, or show.
+Check if this track is famously featured in any movie, series, or show.
 ${styleRule}`;
-            for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
-              const resT = await callModel(m, [{ parts: [{ text: infoPrompt }] }], true);
-              if (resT.ok) return res.status(200).json({ text: resT.data.candidates?.[0]?.content?.parts?.[0]?.text || `${r.title} — ${r.artist}` });
+            for (const attempt of [['gemini-3.5-flash', true], ['gemini-3.5-flash-lite', false]]) {
+              const resT = await callModel(attempt[0], [{ parts: [{ text: infoPrompt }] }], attempt[1]);
+              if (resT.ok) return res.status(200).json({ text: resT.text });
             }
           }
         } catch (e) {}
@@ -116,7 +130,7 @@ ${styleRule}`;
 
       for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
         const resA = await callModel(m, [{ parts }], false);
-        if (resA.ok) return res.status(200).json({ text: resA.data.candidates?.[0]?.content?.parts?.[0]?.text || noAudioMsg });
+        if (resA.ok) return res.status(200).json({ text: resA.text });
       }
       return res.status(503).json({ error: 'Service temporarily busy, try again' });
     }
