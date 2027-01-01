@@ -109,11 +109,21 @@ ${styleRule}`;
           const buf = Buffer.from(base64Audio, 'base64');
           const cleanMime = (mimeType || 'audio/webm').split(';')[0];
           const ext = cleanMime.includes('mp4') || cleanMime.includes('m4a') ? 'mp4' : 'webm';
-          const fd = new FormData();
-          fd.append('api_token', auddToken);
-          fd.append('file', new Blob([buf], { type: cleanMime }), 'audio.' + ext);
-          fd.append('return', 'apple_music,spotify');
-          const ar = await fetch('https://audd.io', { method: 'POST', body: fd, signal: AbortSignal.timeout(5000) });
+          const boundary = '----CheckFilmBoundary' + Date.now();
+          const head = Buffer.from(
+            `--${boundary}\r\nContent-Disposition: form-data; name="api_token"\r\n\r\n${auddToken}\r\n` +
+            `--${boundary}\r\nContent-Disposition: form-data; name="return"\r\n\r\napple_music,spotify\r\n` +
+            `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="audio.${ext}"\r\nContent-Type: ${cleanMime}\r\n\r\n`
+          );
+          const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
+          const multipartBody = Buffer.concat([head, buf, tail]);
+
+          const ar = await fetch('https://audd.io', {
+            method: 'POST',
+            headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` },
+            body: multipartBody,
+            signal: AbortSignal.timeout(6000)
+          });
           const ad = await ar.json();
           if (ad.status === 'success' && ad.result) {
             const r = ad.result;
