@@ -12,7 +12,11 @@ export default async function handler(req, res) {
       const url = 'https://' + host + '/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key);
       const payload = {
         contents,
-        generationConfig: { maxOutputTokens: 1000, temperature: 0.1 }
+        generationConfig: {
+          maxOutputTokens: 1000,
+          temperature: 0.1,
+          thinkingConfig: { thinkingBudget: 0 }
+        }
       };
       if (useSearch) payload.tools = [{ googleSearch: {} }];
       const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
