@@ -19,19 +19,23 @@
     #rec{width:146px;height:146px;border-radius:50%;border:3px solid rgba(255,255,255,.28);background:radial-gradient(circle at 35% 30%,#28967e,#115e4d);color:#fff;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 12px 32px rgba(0,0,0,.45),inset 0 2px 8px rgba(255,255,255,.25);transition:transform .15s,box-shadow .2s;padding:12px;line-height:1.25}
     #rec:active{transform:scale(.96)}
     #rec.rec{background:radial-gradient(circle at 35% 30%,#e63946,#9b111e);border-color:#ffd97d;animation:pulse 1.2s infinite}
+    .busy #rec,.busy .go,.busy #cam{opacity:.65;pointer-events:none}
     @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(230,57,70,.65)}70%{box-shadow:0 0 0 22px rgba(230,57,70,0)}100%{box-shadow:0 0 0 0 rgba(230,57,70,0)}}
     .btn{width:100%;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,215,100,.32);background:rgba(255,255,255,.08);color:#fff;font-size:15px;font-weight:600;cursor:pointer;backdrop-filter:blur(6px)}
     .btn:active{background:rgba(255,255,255,.15)}
     .row{width:100%;display:flex;gap:8px}
-    input{flex:1;min-width:0;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.32);color:#fff;font-size:15px;outline:none}
+    .inpBox{flex:1;min-width:0;position:relative;display:flex;align-items:center}
+    input{width:100%;padding:14px 36px 14px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.32);color:#fff;font-size:15px;outline:none}
     input::placeholder{color:rgba(255,255,255,.45)}
+    .clrBtn{position:absolute;right:10px;background:rgba(255,255,255,.18);border:none;color:#fff;width:22px;height:22px;border-radius:50%;font-size:12px;cursor:pointer;display:none;align-items:center;justify-content:center}
     .go{padding:0 18px;border-radius:14px;border:1px solid rgba(255,215,100,.4);background:rgba(255,215,100,.18);color:#ffd97d;font-size:15px;font-weight:700;cursor:pointer}
-    #st{font-size:13.5px;color:#ffd97d;text-align:center;min-height:20px;line-height:1.4}
+    #st{font-size:13.5px;color:#ffd97d;text-align:center;line-height:1.4}
+    #st:empty{display:none}
     .card{width:100%;background:rgba(0,0,0,.38);border:1px solid rgba(255,215,100,.3);border-radius:18px;padding:16px;display:none;flex-direction:column;gap:12px}
     #res{font-size:15px;line-height:1.55;white-space:pre-line;color:#fff}
     .actRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     .actBtn{padding:11px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:5px}
-    .actGold{border-color:rgba(255,215,100,.45);background:rgba(255,215,100,.16);color:#ffd97d}
+    .actGold{grid-column:1/-1;border-color:rgba(255,215,100,.45);background:rgba(255,215,100,.16);color:#ffd97d}
     #proBox,#libBox{width:100%;background:rgba(18,3,7,.92);border:1px solid rgba(255,215,100,.4);border-radius:18px;padding:16px;display:none;flex-direction:column;gap:10px}
     .boxHead{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#ffd97d;font-size:15px}
     .closeX{background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:2px 6px}
@@ -45,7 +49,7 @@
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="wrap" id="appWrap">
     <div class="topBar">
       <div id="b" class="badge">✨ PRO</div>
       <button id="libBtn" class="libBtn">📖 Мой дневник</button>
@@ -75,7 +79,10 @@
     <button id="cam" class="btn"></button>
 
     <div class="row">
-      <input id="url" type="text" />
+      <div class="inpBox">
+        <input id="url" type="text" autocomplete="off" />
+        <button id="clr" class="clrBtn" type="button">✕</button>
+      </div>
       <button id="go" class="go"></button>
     </div>
 
@@ -84,9 +91,8 @@
     <div id="resBox" class="card">
       <div id="res"></div>
       <div class="actRow">
-        <a id="openPlay" class="actBtn actGold" target="_blank" rel="noopener">🎧 Слушать / Смотреть</a>
+        <a id="openPlay" class="actBtn actGold" target="_blank" rel="noopener">▶️ Открыть / Найти</a>
         <button id="spk" class="actBtn">🔊 Озвучить</button>
-        <button id="saveBtn" class="actBtn">❤️ В дневник</button>
         <button id="shr" class="actBtn">📤 Поделиться</button>
       </div>
     </div>
@@ -94,6 +100,6 @@
     <a class="foot" href="/privacy.html">Privacy Policy</a>
   </div>
   <script id="tg"></script>
-  <script src="/app.js?v=30"></script>
+  <script src="/app.js?v=32"></script>
 </body>
 </html>
