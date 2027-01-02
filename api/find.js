@@ -14,7 +14,7 @@ export default async function handler(req, res) {
       const payload = {
         contents,
         generationConfig: {
-          maxOutputTokens: 450,
+          maxOutputTokens: 700,
           temperature: 0.1
         }
       };
@@ -23,11 +23,13 @@ export default async function handler(req, res) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(8500)
+        signal: AbortSignal.timeout(9000)
       });
       const data = await r.json();
-      const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      return { ok: r.ok && Boolean(txt), text: txt || '', err: data?.error?.message || '' };
+      const candidate = data?.candidates?.[0];
+      const txt = candidate?.content?.parts?.[0]?.text || '';
+      const complete = candidate?.finishReason === 'STOP' || txt.length > 80;
+      return { ok: r.ok && Boolean(txt) && complete, text: txt, err: data?.error?.message || '' };
     } catch (e) {
       return { ok: false, text: '', err: e.message };
     }
@@ -128,12 +130,16 @@ ${styleRule}`;
           const ad = await ar.json();
           if (ad.status === 'success' && ad.result) {
             const r = ad.result;
-            const infoPrompt = `Recognized audio track: "${r.title}" by "${r.artist}" (Album: "${r.album || ''}", Release date: "${r.release_date || ''}").
-Write a lively cultural note about this song and mention any famous movies, shows, or cultural moments connected to it.
-${styleRule}`;
-            const resT = await callModel('gemini-3.5-flash-lite', [{ parts: [{ text: infoPrompt }] }], false);
-            if (resT.ok) return res.status(200).json({ text: resT.text });
-            return res.status(200).json({ text: `🎵 ${r.title}${r.release_date ? ' (' + r.release_date.slice(0, 4) + ')' : ''}\n${r.artist}` });
+            const year = r.release_date ? ` (${r.release_date.slice(0, 4)})` : '';
+            const album = r.album ? `\n${ru ? 'Альбом' : 'Album'}: ${r.album}` : '';
+            const staticHeader = `🎵 ${r.title}${year}\n${r.artist}${album}`;
+
+            const essayPrompt = `Write strictly 2-3 complete, vivid sentences in ${targetLang} (no lists, no ** markdown, do NOT repeat the title/artist header) about the song "${r.title}" by "${r.artist}" and any movies, shows, or cultural mood connected to it.`;
+            const resT = await callModel('gemini-3.5-flash-lite', [{ parts: [{ text: essayPrompt }] }], false);
+            if (resT.ok && resT.text.trim().length > 30) {
+              return res.status(200).json({ text: `${staticHeader}\n\n${resT.text.trim()}` });
+            }
+            return res.status(200).json({ text: staticHeader });
           }
         } catch (e) {}
       }
