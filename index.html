@@ -1,68 +1,99 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>CheckFilm — Culture, Movie & Sound Finder</title>
-  <link rel="manifest" href="/manifest.json">
-  <meta name="color-scheme" content="only light">
-  <script id="tg"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>CheckFilm — Дневник культуры</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#3a0a14" />
   <style>
-    :root{
-      color-scheme:only light;
-      --bg:radial-gradient(circle at 75% 45%,#6e1428 0%,#450a18 55%,#2b050e 100%);
-      --bg-solid:#450a18;
-      --fg:#faf3eb;--sub:#e3cbc5;--card:rgba(46,7,16,.82);--bd:#85253a;--btn:#611425;--badge-bg:rgba(66,13,25,.9);--badge-fg:#f5d576;--inv-bg:rgba(66,13,25,.65);--don-bg:#380e13;--don-fg:#f5d576;--don-bd:#b08923
-    }
-    body{margin:0;min-height:100vh;padding:24px 16px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);background-color:var(--bg-solid);color:var(--fg);display:flex;flex-direction:column;align-items:center;box-sizing:border-box}
-    h1{margin:12px 0 6px;font-size:28px;cursor:pointer;user-select:none;color:#f5d061;text-shadow:0 2px 12px rgba(245,208,97,.35),0 2px 8px rgba(0,0,0,.55)}
-    .sub{color:var(--sub);font-size:14px;text-align:center;margin-bottom:14px;max-width:300px}
-    .badge{background:var(--badge-bg);padding:6px 16px;border-radius:20px;color:var(--badge-fg);font-weight:600;margin-bottom:20px;font-size:13px;cursor:pointer;border:1px solid var(--bd)}
-    .mic{width:142px;height:142px;border-radius:50%;border:2px solid rgba(114,242,216,.65);background:radial-gradient(circle at 35% 30%,#149e8a,#064d44);color:#ffffff;font-size:17px;font-weight:bold;margin-bottom:14px;box-shadow:0 12px 30px rgba(6,77,68,.55);text-shadow:0 1px 4px rgba(0,0,0,.35)}
-    .mic.rec{background:radial-gradient(circle at 35% 30%,#ff453a,#9e1919);border-color:#fff;box-shadow:0 12px 30px rgba(158,25,25,.6)}
-    .cam{width:100%;max-width:390px;padding:12px;border-radius:12px;border:1px solid rgba(245,213,118,.55);background:linear-gradient(135deg,#7a182e,#4f0b1a);color:#f5d576;font-weight:bold;font-size:14px;margin-bottom:12px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
-    .row{display:flex;gap:8px;width:100%;max-width:390px;margin-bottom:14px}
-    input[type=text],input:not([type]){flex:1;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--fg);font-size:14px}
-    .btn{padding:12px 18px;border-radius:12px;border:1px solid rgba(245,213,118,.4);background:#7a182e;color:#fff;font-weight:bold;font-size:14px}
-    #proBox{display:none;flex-direction:column;gap:8px;width:100%;max-width:390px;background:var(--card);padding:14px;border-radius:14px;border:1px solid var(--bd);margin-bottom:12px;box-sizing:border-box}
-    .proTitle{font-size:13px;font-weight:bold;text-align:center;margin-bottom:4px}
-    .pay{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--btn);color:var(--fg);font-weight:bold;font-size:13px}
-    .subbtn{width:100%;padding:11px;border-radius:10px;border:1px solid var(--don-bd);background:var(--don-bg);color:var(--don-fg);font-weight:bold;font-size:13px}
-    .invite{width:100%;max-width:390px;padding:11px;border-radius:12px;border:1px solid var(--bd);background:var(--inv-bg);color:var(--fg);font-weight:600;font-size:13px;margin-bottom:8px}
-    .donate{width:100%;max-width:390px;padding:10px;border-radius:12px;border:1px solid var(--don-bd);background:var(--don-bg);color:var(--don-fg);font-weight:600;font-size:13px;margin-bottom:10px}
-    #st{margin:8px 0;color:var(--sub);text-align:center;font-size:14px}
-    #resBox{width:100%;max-width:390px;background:var(--card);padding:16px;border-radius:14px;display:none;box-sizing:border-box;border:1px solid var(--bd);margin-top:6px}
-    #res{white-space:pre-wrap;line-height:1.5;font-size:15px;margin-bottom:12px}
-    .share{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--btn);color:var(--fg);font-weight:bold;font-size:14px}
-    .foot{margin-top:20px;font-size:11px;color:var(--sub)}
-    .foot a{color:var(--sub);text-decoration:none}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+    body{min-height:100vh;background:radial-gradient(circle at 50% 0%,#631526 0%,#2b060e 70%,#190307 100%);color:#fff;display:flex;flex-direction:column;align-items:center;padding:18px 16px 36px}
+    .wrap{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:14px}
+    .topBar{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .badge{background:rgba(255,215,100,.14);border:1px solid rgba(255,215,100,.4);color:#ffd97d;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer}
+    .libBtn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer}
+    h1{font-size:28px;font-weight:800;letter-spacing:.3px;color:#ffd97d;text-shadow:0 2px 14px rgba(0,0,0,.45);cursor:pointer;text-align:center;margin-top:4px}
+    .sub{font-size:13.5px;color:rgba(255,255,255,.78);text-align:center;line-height:1.4;max-width:340px;margin-top:-6px}
+    .micWrap{margin:8px 0 4px;display:flex;flex-direction:column;align-items:center}
+    #rec{width:146px;height:146px;border-radius:50%;border:3px solid rgba(255,255,255,.28);background:radial-gradient(circle at 35% 30%,#28967e,#115e4d);color:#fff;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 12px 32px rgba(0,0,0,.45),inset 0 2px 8px rgba(255,255,255,.25);transition:transform .15s,box-shadow .2s;padding:12px;line-height:1.25}
+    #rec:active{transform:scale(.96)}
+    #rec.rec{background:radial-gradient(circle at 35% 30%,#e63946,#9b111e);border-color:#ffd97d;animation:pulse 1.2s infinite}
+    @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(230,57,70,.65)}70%{box-shadow:0 0 0 22px rgba(230,57,70,0)}100%{box-shadow:0 0 0 0 rgba(230,57,70,0)}}
+    .btn{width:100%;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,215,100,.32);background:rgba(255,255,255,.08);color:#fff;font-size:15px;font-weight:600;cursor:pointer;backdrop-filter:blur(6px)}
+    .btn:active{background:rgba(255,255,255,.15)}
+    .row{width:100%;display:flex;gap:8px}
+    input{flex:1;min-width:0;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.32);color:#fff;font-size:15px;outline:none}
+    input::placeholder{color:rgba(255,255,255,.45)}
+    .go{padding:0 18px;border-radius:14px;border:1px solid rgba(255,215,100,.4);background:rgba(255,215,100,.18);color:#ffd97d;font-size:15px;font-weight:700;cursor:pointer}
+    #st{font-size:13.5px;color:#ffd97d;text-align:center;min-height:20px;line-height:1.4}
+    .card{width:100%;background:rgba(0,0,0,.38);border:1px solid rgba(255,215,100,.3);border-radius:18px;padding:16px;display:none;flex-direction:column;gap:12px}
+    #res{font-size:15px;line-height:1.55;white-space:pre-line;color:#fff}
+    .actRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .actBtn{padding:11px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:5px}
+    .actGold{border-color:rgba(255,215,100,.45);background:rgba(255,215,100,.16);color:#ffd97d}
+    #proBox,#libBox{width:100%;background:rgba(18,3,7,.92);border:1px solid rgba(255,215,100,.4);border-radius:18px;padding:16px;display:none;flex-direction:column;gap:10px}
+    .boxHead{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#ffd97d;font-size:15px}
+    .closeX{background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:2px 6px}
+    .libList{display:flex;flex-direction:column;gap:10px;max-height:360px;overflow-y:auto}
+    .libItem{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+    .libTitle{font-weight:700;font-size:14px;color:#ffd97d}
+    .libMeta{font-size:12px;color:rgba(255,255,255,.55)}
+    .libAct{display:flex;gap:8px;margin-top:4px}
+    .libMini{padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:12px;cursor:pointer}
+    .foot{margin-top:10px;font-size:12px;color:rgba(255,255,255,.45);text-decoration:none}
   </style>
 </head>
 <body>
-  <h1 id="logo">🎬 CheckFilm</h1>
-  <div id="sub" class="sub"></div>
-  <div id="b" class="badge"></div>
-  <button id="rec" class="mic"></button>
-  <button id="cam" class="cam"></button>
-  <input id="file" type="file" accept="image/*" style="display:none">
-  <div class="row"><input id="url"><button id="go" class="btn"></button></div>
-  <div id="proBox">
-    <div id="proTitle" class="proTitle"></div>
-    <button id="p3" class="subbtn"></button>
-    <button id="p2" class="pay"></button>
-    <button id="p1" class="pay"></button>
-  </div>
-  <button id="inv" class="invite"></button>
-  <button id="don" class="donate"></button>
-  <div id="st"></div>
-  <div id="resBox">
-    <div id="res"></div>
-    <div style="display:flex;gap:8px">
-      <button id="spk" class="share"></button>
-      <button id="shr" class="share"></button>
+  <div class="wrap">
+    <div class="topBar">
+      <div id="b" class="badge">✨ PRO</div>
+      <button id="libBtn" class="libBtn">📖 Мой дневник</button>
     </div>
+
+    <h1 id="logo">🎭 CheckFilm</h1>
+    <div id="sub" class="sub"></div>
+
+    <div id="proBox">
+      <div class="boxHead"><span id="proTitle"></span><button id="closePro" class="closeX">✕</button></div>
+      <button id="p1" class="btn"></button>
+      <button id="p2" class="btn"></button>
+      <button id="p3" class="btn"></button>
+    </div>
+
+    <div id="libBox">
+      <div class="boxHead"><span id="libTitle"></span><button id="closeLib" class="closeX">✕</button></div>
+      <div id="libEmpty" class="sub" style="margin:6px 0"></div>
+      <div id="libList" class="libList"></div>
+    </div>
+
+    <div class="micWrap">
+      <button id="rec">Голос / Звук</button>
+    </div>
+
+    <input id="file" type="file" accept="image/*" hidden />
+    <button id="cam" class="btn"></button>
+
+    <div class="row">
+      <input id="url" type="text" />
+      <button id="go" class="go"></button>
+    </div>
+
+    <div id="st"></div>
+
+    <div id="resBox" class="card">
+      <div id="res"></div>
+      <div class="actRow">
+        <a id="openPlay" class="actBtn actGold" target="_blank" rel="noopener">🎧 Слушать / Смотреть</a>
+        <button id="spk" class="actBtn">🔊 Озвучить</button>
+        <button id="saveBtn" class="actBtn">❤️ В дневник</button>
+        <button id="shr" class="actBtn">📤 Поделиться</button>
+      </div>
+    </div>
+
+    <a class="foot" href="/privacy.html">Privacy Policy</a>
   </div>
-  <div class="foot"><a href="/privacy.html">Privacy Policy</a></div>
-  <script src="/app.js?v=28"></script>
+  <script id="tg"></script>
+  <script src="/app.js?v=30"></script>
 </body>
 </html>
